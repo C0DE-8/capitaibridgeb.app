@@ -247,10 +247,6 @@
                 <h2 class="text-3xl font-bold text-gray-900 mb-2">Welcome back, <span id="userFullName"></span>!</h2>
                 <p class="text-gray-600">Here's an overview of your accounts</p>
             </div>
-            <div class="rounded-2xl border border-white/70 bg-white/70 px-5 py-3 shadow-sm backdrop-blur-xl" aria-live="polite">
-                <p id="dashboardClock" class="text-lg font-bold tabular-nums text-gray-900">--:--:--</p>
-                <p id="dashboardDate" class="text-xs text-gray-500">Loading local time…</p>
-            </div>
         </div>
 
         <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
@@ -556,20 +552,6 @@
         let isBalanceVisible = true;
         let currencySign = '$';
 
-        function updateDashboardClock() {
-            const now = new Date();
-            document.getElementById('dashboardClock').textContent = new Intl.DateTimeFormat(undefined, {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            }).format(now);
-            document.getElementById('dashboardDate').textContent = new Intl.DateTimeFormat(undefined, {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-                year: 'numeric'
-            }).format(now);
-        }
 
         function formatNumber(number) {
             const num = parseFloat(number);
@@ -1098,8 +1080,6 @@
 
         document.getElementById('logoutButton').addEventListener('click', doLogout);
 
-        updateDashboardClock();
-        setInterval(updateDashboardClock, 1000);
 
         document.getElementById('userMenuButton').addEventListener('click', () => {
             const dropdown = document.getElementById('userDropdown');

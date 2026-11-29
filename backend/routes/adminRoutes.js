@@ -1531,7 +1531,7 @@ router.put('/atm-cards/:id', authenticateToken, checkAdmin, async (req, res) => 
     return res.status(400).json({ error: 'Invalid account type' });
   }
 
-  if (nextStatus && !['pending', 'approved', 'rejected'].includes(nextStatus)) {
+  if (nextStatus && !['pending', 'approved', 'rejected', 'suspended'].includes(nextStatus)) {
     return res.status(400).json({ error: 'Invalid card status' });
   }
 

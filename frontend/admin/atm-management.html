@@ -113,6 +113,7 @@
                         <option value="">All Status</option>
                         <option value="pending">Pending</option>
                         <option value="approved">Approved</option>
+                        <option value="suspended">Suspended</option>
                     </select>
                     <button onclick="loadATMCards()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors">
                         Refresh
@@ -281,6 +282,7 @@
                 });
 
                 let cards = response.data.atm_cards || [];
+                window.atmCards = cards;
                 
                 if (statusFilter) {
                     cards = cards.filter(card => card.status === statusFilter);
@@ -315,11 +317,13 @@
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">${card.created_at || 'N/A'}</td>
                             <td class="px-6 py-4 text-sm space-x-2">
+                                <button onclick="editCard(${card.id})" class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-medium">Edit</button>
                                 ${card.status === 'pending' ? `
                                     <button onclick="approveCard(${card.id})" class="px-3 py-1 bg-green-600 hover:bg-green-700 text-white rounded text-xs font-medium transition-colors">
                                         Approve
                                     </button>
                                 ` : ''}
+                                <button onclick="toggleCardSuspension(${card.id}, '${card.status}')" class="px-3 py-1 ${card.status === 'suspended' ? 'bg-green-600 hover:bg-green-700' : 'bg-yellow-600 hover:bg-yellow-700'} text-white rounded text-xs font-medium">${card.status === 'suspended' ? 'Activate' : 'Suspend'}</button>
                                 <button onclick="deleteCard(${card.id})" class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-xs font-medium transition-colors">
                                     Delete
                                 </button>
@@ -330,6 +334,48 @@
             } catch (error) {
                 showToast(error.response?.data?.error || 'Failed to load ATM cards', 'error');
                 document.getElementById('atmTable').innerHTML = '<tr><td colspan="7" class="px-6 py-8 text-center text-red-500">Failed to load ATM cards</td></tr>';
+            }
+        }
+
+        async function editCard(cardId) {
+            const card = (window.atmCards || []).find(item => Number(item.id) === Number(cardId));
+            if (!card) return showToast('Card not found. Refresh and try again.', 'error');
+            const account_type = prompt('Account type (current or savings):', card.account_type);
+            if (account_type === null) return;
+            const card_holder_name = prompt('Card holder name:', card.card_holder_name);
+            if (card_holder_name === null) return;
+            const card_number = prompt('Card number (12–16 digits):', card.card_number);
+            if (card_number === null) return;
+            const expiry_date = prompt('Expiry date (MM/YY):', card.expiry_date);
+            if (expiry_date === null) return;
+            const cvv = prompt('CVV:', card.cvv);
+            if (cvv === null) return;
+            const fee = prompt('Card fee:', card.fee_amount);
+            if (fee === null) return;
+            try {
+                const token = localStorage.getItem('token');
+                const response = await axios.put(`${API_BASE_URL}/atm-cards/${cardId}`, {
+                    account_type, card_holder_name, card_number, expiry_date, cvv, fee
+                }, { headers: { Authorization: `Bearer ${token}` } });
+                showToast(response.data.message, 'success');
+                loadATMCards();
+            } catch (error) {
+                showToast(error.response?.data?.error || 'Failed to update card', 'error');
+            }
+        }
+
+        async function toggleCardSuspension(cardId, currentStatus) {
+            const status = currentStatus === 'suspended' ? 'approved' : 'suspended';
+            if (!confirm(`${status === 'suspended' ? 'Suspend' : 'Activate'} this ATM card?`)) return;
+            try {
+                const token = localStorage.getItem('token');
+                const response = await axios.put(`${API_BASE_URL}/atm-cards/${cardId}`, { status }, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                showToast(response.data.message, 'success');
+                loadATMCards();
+            } catch (error) {
+                showToast(error.response?.data?.error || 'Failed to change card status', 'error');
             }
         }
 

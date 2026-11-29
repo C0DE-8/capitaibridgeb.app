@@ -320,6 +320,13 @@
         const API_BASE_URL = window.getApiBaseUrl("user");
         const token = localStorage.getItem('token');
         const user = JSON.parse(localStorage.getItem('user') || '{}');
+        let configuredBankName = 'Stercxa Bank';
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[character]);
+        }
 
         if (!token || !user.id) {
             window.location.href = '../auth/login.html';
@@ -446,7 +453,11 @@
 
         document.getElementById('viewCardsBtn').addEventListener('click', async () => {
             try {
-                const response = await axios.get(`${API_BASE_URL}/atm-card-info`);
+                const [response, bankNameResponse] = await Promise.all([
+                    axios.get(`${API_BASE_URL}/atm-card-info`),
+                    axios.get(`${API_BASE_URL}/settings/bank-name`)
+                ]);
+                configuredBankName = bankNameResponse.data.bank_name || 'Stercxa Bank';
                 const cards = response.data.cards;
                 
                 const cardsContainer = document.getElementById('cardsContainer');
@@ -458,7 +469,7 @@
                             <div class="flex justify-between items-start mb-8">
                                 <div>
                                     <p class="text-xs opacity-75 mb-1">${card.account_type.toUpperCase()} ACCOUNT</p>
-                                    <p class="text-sm font-medium">Middlesville Trusted</p>
+                                    <p class="text-sm font-medium">${escapeHtml(configuredBankName)}</p>
                                 </div>
                                 <div class="text-right">
                                     <span class="inline-block px-3 py-1 rounded-full text-xs font-medium ${
