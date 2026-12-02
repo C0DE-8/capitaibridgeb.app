@@ -96,6 +96,18 @@ function transferReference(id) {
     ? `T${numericId.toString(36).toUpperCase()}`.slice(0, 12)
     : null;
 }
+function getSetting(keyName, defaultValue, cb) {
+  db.query(
+    `SELECT value FROM settings WHERE key_name = ? LIMIT 1`,
+    [keyName],
+    (err, rows) => {
+      if (err) return cb(err);
+      const raw = rows?.[0]?.value;
+      if (raw === undefined || raw === null) return cb(null, defaultValue);
+      cb(null, String(raw));
+    }
+  );
+}
 // otp ends 
 
 async function ensureTransactionsAllowed(userId) {
@@ -498,20 +510,6 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
     .then(() => {
 
   const balanceColumn = fromAccount === "savings" ? "savings_balance" : "current_balance";
-
-  // Helper: read setting (defaultValue returned if not set)
-  function getSetting(keyName, defaultValue, cb) {
-    db.query(
-      `SELECT value FROM settings WHERE key_name = ? LIMIT 1`,
-      [keyName],
-      (err, rows) => {
-        if (err) return cb(err);
-        const raw = rows?.[0]?.value;
-        if (raw === undefined || raw === null) return cb(null, defaultValue);
-        cb(null, String(raw));
-      }
-    );
-  }
 
   // 0) Read OTP setting + Admin confirm setting
   getSetting("local_transfer_otp_enabled", "1", (otpErr, otpRaw) => {
@@ -1239,20 +1237,6 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
     .then(() => {
 
   const balanceColumn = fromAccount === "savings" ? "savings_balance" : "current_balance";
-
-  // Helper: read setting (defaultValue returned if not set)
-  function getSetting(keyName, defaultValue, cb) {
-    db.query(
-      `SELECT value FROM settings WHERE key_name = ? LIMIT 1`,
-      [keyName],
-      (err, rows) => {
-        if (err) return cb(err);
-        const raw = rows?.[0]?.value;
-        if (raw === undefined || raw === null) return cb(null, defaultValue);
-        cb(null, String(raw));
-      }
-    );
-  }
 
   // 0) OTP toggle + Admin confirm toggle
   getSetting("wire_transfer_otp_enabled", "1", (sErr, otpRaw) => {
