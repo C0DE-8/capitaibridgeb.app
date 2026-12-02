@@ -297,6 +297,18 @@
       </div>
     </div>
 
+    <!-- Saved drafts -->
+    <section id="wireDraftsSection" class="hidden glass rounded-2xl shadow-lg border border-gray-200/50 p-4 md:p-6 mb-6">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <div>
+          <h2 class="text-lg font-bold text-gray-900">Saved drafts</h2>
+          <p class="text-sm text-gray-600">Resume an unfinished wire transfer or delete its draft.</p>
+        </div>
+        <span id="wireDraftCount" class="text-xs text-gray-500"></span>
+      </div>
+      <div id="wireDraftList" class="space-y-2"></div>
+    </section>
+
     <!-- FORM -->
     <div class="glass rounded-2xl shadow-xl border border-gray-200/50 p-4 md:p-8">
       <form id="wireTransferForm" class="space-y-4 md:space-y-6">
@@ -412,6 +424,8 @@
             </svg>
             <span id="btnText">Continue</span>
           </button>
+
+          <button type="button" id="saveDraftBtn" class="flex-1 glass py-3 rounded-lg hover:bg-white/80 transition-all font-medium text-center text-gray-700">Save Draft</button>
 
           <a href="dashboard.html" class="flex-1 glass py-3 rounded-lg hover:bg-white/80 transition-all font-medium text-center text-gray-700">
             Cancel
@@ -592,6 +606,101 @@
     let pendingTransferId = null;
     let otpExpiresMinutes = null;
     let adminConfirmEnabled = false;
+    const draftStorageKey = `wireTransferDrafts:${user.id || "guest"}`;
+    const wireFormFields = {
+      from_account: "fromAccount", account_name: "accountName", account_number: "accountNumber",
+      bank_name: "bankName", bank_country: "bankCountry", routine_number: "routingNumber",
+      amount: "amount", reason: "reason", imf_code: "imfCode", cot_code: "cotCode", tax_code: "taxCode"
+    };
+
+    function readWireDrafts() {
+      try {
+        const drafts = JSON.parse(localStorage.getItem(draftStorageKey) || "[]");
+        return Array.isArray(drafts) ? drafts : [];
+      } catch { return []; }
+    }
+
+    function collectWireFormData() {
+      const data = {};
+      Object.entries(wireFormFields).forEach(([key, id]) => {
+        const value = document.getElementById(id)?.value;
+        if (value !== undefined && value !== "") data[key] = key === "amount" ? Number(value) : value.trim?.() ?? value;
+      });
+      return data;
+    }
+
+    function renderWireDrafts() {
+      const section = document.getElementById("wireDraftsSection");
+      const list = document.getElementById("wireDraftList");
+      const drafts = readWireDrafts();
+      section.classList.toggle("hidden", drafts.length === 0);
+      document.getElementById("wireDraftCount").textContent = drafts.length ? `${drafts.length} saved` : "";
+      list.innerHTML = drafts.map(draft => {
+        const safe = value => String(value || "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[char]);
+        const summary = [draft.data.account_name, draft.data.bank_name, draft.data.amount ? `${currencySign}${formatNumber(draft.data.amount)}` : ""].filter(Boolean).join(" · ") || "Incomplete wire transfer";
+        return `<div class="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white/70 p-3">
+          <div class="min-w-0"><p class="font-medium text-gray-900 truncate">${safe(draft.title || "Wire transfer draft")}</p><p class="text-sm text-gray-600 truncate">${safe(summary)}</p><p class="text-xs text-gray-400">Saved ${safe(new Date(draft.updatedAt).toLocaleString())}</p></div>
+          <div class="flex shrink-0 gap-2"><button type="button" data-resume-draft="${safe(draft.id)}" class="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white">Resume</button><button type="button" data-delete-draft="${safe(draft.id)}" class="rounded-lg bg-gray-100 px-3 py-2 text-sm font-medium text-gray-700">Delete</button></div>
+        </div>`;
+      }).join("");
+    }
+
+    function saveWireDraft() {
+      const data = collectWireFormData();
+      if (!Object.keys(data).length) return openMessageModal({ title: "Nothing to Save", message: "Enter some wire transfer details before saving a draft." });
+      const drafts = readWireDrafts();
+      const draft = { id: crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`, title: data.account_name ? `Transfer to ${data.account_name}` : "Wire transfer draft", data, updatedAt: new Date().toISOString() };
+      drafts.unshift(draft);
+      localStorage.setItem(draftStorageKey, JSON.stringify(drafts.slice(0, 20)));
+      localStorage.removeItem(`${draftStorageKey}:autosave`);
+      localStorage.removeItem(`${draftStorageKey}:autosave`);
+      renderWireDrafts();
+      openMessageModal({ type: "success", title: "Draft Saved", message: "Your wire transfer details are saved on this device. You can return and resume them later." });
+    }
+
+    function restoreWireDraft(id) {
+      const draft = readWireDrafts().find(item => item.id === id);
+      if (!draft) return;
+      Object.entries(wireFormFields).forEach(([key, fieldId]) => {
+        const field = document.getElementById(fieldId);
+        if (field && draft.data[key] !== undefined) field.value = draft.data[key];
+      });
+      transferFormData = null;
+      persistWireAutosave();
+      document.getElementById("wireTransferForm").scrollIntoView({ behavior: "smooth", block: "start" });
+      openMessageModal({ type: "success", title: "Draft Restored", message: "Your saved details are back in the form. Review them before continuing." });
+    }
+
+    function deleteWireDraft(id) {
+      localStorage.setItem(draftStorageKey, JSON.stringify(readWireDrafts().filter(item => item.id !== id)));
+      renderWireDrafts();
+    }
+
+    document.getElementById("saveDraftBtn").addEventListener("click", saveWireDraft);
+    document.getElementById("wireDraftList").addEventListener("click", event => {
+      const resumeId = event.target.closest("[data-resume-draft]")?.dataset.resumeDraft;
+      const deleteId = event.target.closest("[data-delete-draft]")?.dataset.deleteDraft;
+      if (resumeId) restoreWireDraft(resumeId);
+      if (deleteId) deleteWireDraft(deleteId);
+    });
+    function persistWireAutosave() {
+      // Keep the active form recoverable during navigation or refresh.
+      const data = collectWireFormData();
+      if (Object.keys(data).length) localStorage.setItem(`${draftStorageKey}:autosave`, JSON.stringify({ data, updatedAt: new Date().toISOString() }));
+      else localStorage.removeItem(`${draftStorageKey}:autosave`);
+    }
+    document.getElementById("wireTransferForm").addEventListener("input", persistWireAutosave);
+    document.getElementById("wireTransferForm").addEventListener("change", persistWireAutosave);
+    function restoreAutosave() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(`${draftStorageKey}:autosave`) || "null");
+        if (!saved?.data) return;
+        Object.entries(wireFormFields).forEach(([key, id]) => {
+          const field = document.getElementById(id);
+          if (field && saved.data[key] !== undefined) field.value = saved.data[key];
+        });
+      } catch {}
+    }
 
     // =========================
     // PRELOADER CONTROL
@@ -911,6 +1020,9 @@
     document.getElementById("wireTransferForm").addEventListener("submit", async (e) => {
       e.preventDefault();
 
+      // A successful submission is now a real transfer, so remove the working autosave.
+      localStorage.removeItem(`${draftStorageKey}:autosave`);
+
       transferFormData = {
         from_account: document.getElementById("fromAccount").value,
         account_name: document.getElementById("accountName").value,
@@ -964,6 +1076,12 @@
 
         if (data.otp_enabled) {
           otpExpiresMinutes = data.otp_expires_in_minutes ?? null;
+          localStorage.setItem(`${draftStorageKey}:pendingOtp`, JSON.stringify({
+            transferId: pendingTransferId,
+            data: transferFormData,
+            adminConfirmEnabled,
+            createdAt: new Date().toISOString()
+          }));
 
           closeModal("pinModal");
           document.getElementById("otp").value = "";
@@ -989,6 +1107,8 @@
           timestamp: new Date().toISOString(),
           message: safeMsg,
         };
+        localStorage.removeItem(`${draftStorageKey}:pendingOtp`);
+        localStorage.removeItem(`${draftStorageKey}:autosave`);
         localStorage.setItem("lastTransfer", JSON.stringify(transferDetails));
         closeModal("pinModal");
 
@@ -1044,6 +1164,8 @@
           message: safeMsg,
         };
 
+        localStorage.removeItem(`${draftStorageKey}:pendingOtp`);
+        localStorage.removeItem(`${draftStorageKey}:autosave`);
         localStorage.setItem("lastTransfer", JSON.stringify(transferDetails));
         closeModal("otpModal");
 
@@ -1126,6 +1248,19 @@
       try {
         preStatus.textContent = "Fetching profile & balances…";
         await loadUserInfo();
+        restoreAutosave();
+        renderWireDrafts();
+        try {
+          const pending = JSON.parse(localStorage.getItem(`${draftStorageKey}:pendingOtp`) || "null");
+          if (pending?.transferId && pending?.data) {
+            pendingTransferId = pending.transferId;
+            transferFormData = pending.data;
+            adminConfirmEnabled = !!pending.adminConfirmEnabled;
+            document.getElementById("otpMetaText").textContent = `Enter the 6-digit OTP to confirm this wire transfer. Transfer ID: #${pendingTransferId}`;
+            document.getElementById("otpExpiryHint").textContent = "If the code has expired, request a new one.";
+            openModal("otpModal");
+          }
+        } catch {}
         preStatus.textContent = "Loading fee & verification rules…";
         await loadWireFeeAndSecurityText();
       } catch (e) {

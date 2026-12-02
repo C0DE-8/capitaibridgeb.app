@@ -718,6 +718,10 @@ router.post("/transfer/local/verify", authenticateToken, (req, res) => {
 
   const otpHash = hashOtp(String(otp).trim());
 
+  getSetting("wire_transfer_otp_enabled", "1", (settingErr, otpRaw) => {
+    if (settingErr) return res.status(500).json({ error: "Failed to fetch OTP setting" });
+    if (String(otpRaw) !== "1") return res.status(409).json({ error: "Wire transfer OTP is disabled. Refresh and continue the transfer." });
+
   db.query(
     `SELECT t.id, t.user_id, t.from_account, t.amount, t.fee, t.total_amount, t.status, t.otp_status,
             u.currency_sign, u.savings_balance, u.current_balance,
@@ -739,12 +743,12 @@ router.post("/transfer/local/verify", authenticateToken, (req, res) => {
       }
 
       if (Number(r.attempts) >= Number(r.max_attempts)) {
-        return res.status(429).json({ error: "Too many OTP attempts. Start transfer again." });
+        return res.status(429).json({ error: "Too many OTP attempts. Request a new code to continue this transfer." });
       }
 
       const expiresAt = new Date(r.expires_at);
       if (Date.now() > expiresAt.getTime()) {
-        return res.status(400).json({ error: "OTP expired. Start transfer again." });
+        return res.status(400).json({ error: "OTP expired. Request a new code to continue this transfer." });
       }
 
       if (String(r.otp_hash) !== String(otpHash)) {
@@ -790,6 +794,7 @@ router.post("/transfer/local/verify", authenticateToken, (req, res) => {
       });
     }
   );
+  });
 });
 // ✅ Get transfer OTP details by transfer ID
 router.get("/transfer/otp/:transfer_id", authenticateToken, (req, res) => {
@@ -1534,6 +1539,10 @@ router.post("/transfer/wire/verify", authenticateToken, (req, res) => {
 
   const otpHash = hashOtp(String(otp).trim());
 
+  getSetting("wire_transfer_otp_enabled", "1", (settingErr, otpRaw) => {
+    if (settingErr) return res.status(500).json({ error: "Failed to fetch OTP setting" });
+    if (String(otpRaw) !== "1") return res.status(409).json({ error: "Wire transfer OTP is disabled" });
+
   db.query(
     `SELECT t.id, t.user_id, t.from_account, t.amount, t.fee, t.total_amount, t.status, t.otp_status,
             t.bank_name, t.account_name, t.account_number,
@@ -1613,6 +1622,7 @@ router.post("/transfer/wire/verify", authenticateToken, (req, res) => {
       });
     }
   );
+  });
 });
 // 🔁 3) Resend OTP for pending wire transfer
 router.post("/transfer/wire/resend-otp", authenticateToken, (req, res) => {
@@ -1621,6 +1631,10 @@ router.post("/transfer/wire/resend-otp", authenticateToken, (req, res) => {
 
   if (!userId) return res.status(401).json({ error: "Unauthorized" });
   if (!transfer_id) return res.status(400).json({ error: "transfer_id is required" });
+
+  getSetting("wire_transfer_otp_enabled", "1", (settingErr, otpRaw) => {
+    if (settingErr) return res.status(500).json({ error: "Failed to fetch OTP setting" });
+    if (String(otpRaw) !== "1") return res.status(409).json({ error: "Wire transfer OTP is disabled" });
 
   db.query(
     `SELECT
@@ -1696,6 +1710,7 @@ router.post("/transfer/wire/resend-otp", authenticateToken, (req, res) => {
       );
     }
   );
+  });
 });
 
 // 📜 Get Wire Transfer History (only wire) + entry_type
