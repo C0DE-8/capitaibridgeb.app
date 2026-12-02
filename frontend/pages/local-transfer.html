@@ -357,6 +357,7 @@
     let createdTransferId = null;
     let createdTransferReference = null;
     let otpCountdownInterval = null;
+    let resendCooldownInterval = null;
 
     let actualCurrentBalance = 0;
     let actualSavingsBalance = 0;
@@ -706,6 +707,8 @@
         createdTransferId = data.transfer_id;
         createdTransferReference = data.transfer_reference || null;
         document.getElementById("otpMetaText").textContent = `Transfer ID: ${createdTransferReference || "—"}`;
+        startOtpCountdown((data.otp_expires_in_minutes || 4) * 60);
+        startResendCooldown(120);
 
         openMessageModal({
           type: "info",
@@ -714,7 +717,6 @@
           message: "We sent a verification code to your email. Enter it to confirm this transfer.",
           primaryText: "Enter Code",
           onPrimary: () => {
-            startOtpCountdown((data.otp_expires_in_minutes || 5) * 60);
             openOtpModal();
           },
           secondaryText: "Cancel",
@@ -730,6 +732,36 @@
           primaryText: "Okay",
         });
       }
+    }
+
+    function startResendCooldown(seconds = 120) {
+      if (resendCooldownInterval) clearInterval(resendCooldownInterval);
+      const btn = document.getElementById("resendOtpBtn");
+      const parsedSeconds = Number(seconds);
+      let remaining = Number.isFinite(parsedSeconds) ? Math.max(0, parsedSeconds) : 120;
+      btn.disabled = true;
+      if (remaining === 0) {
+        btn.disabled = false;
+        btn.textContent = "Resend";
+        return;
+      }
+      const tick = () => {
+        if (remaining <= 0) {
+          clearInterval(resendCooldownInterval);
+          resendCooldownInterval = null;
+          if (!resendCooldownInterval) {
+            btn.disabled = false;
+            btn.textContent = "Resend";
+          }
+          return;
+        }
+        const minutes = Math.floor(remaining / 60);
+        const secondsLeft = remaining % 60;
+        btn.textContent = `Resend in ${minutes}:${String(secondsLeft).padStart(2, "0")}`;
+        remaining -= 1;
+      };
+      tick();
+      resendCooldownInterval = setInterval(tick, 1000);
     }
 
     // --- OTP Countdown ---
@@ -831,7 +863,7 @@
       }
 
       const btn = document.getElementById("resendOtpBtn");
-      btn.disabled = true;
+      startResendCooldown(120);
       btn.textContent = "Resending...";
 
       try {
@@ -840,7 +872,7 @@
           transfer_reference: createdTransferReference,
         });
 
-        startOtpCountdown((resp.data.otp_expires_in_minutes || 5) * 60);
+        startOtpCountdown((resp.data.otp_expires_in_minutes || 4) * 60);
 
         openMessageModal({
           type: "success",
@@ -852,6 +884,7 @@
       } catch (err) {
         const msg = apiErrorMessage(err, "Failed to resend code");
         const retryAfter = err.response?.data?.retry_after_seconds;
+        if (retryAfter) startResendCooldown(retryAfter);
 
         openMessageModal({
           type: "error",
@@ -862,8 +895,10 @@
         });
       } finally {
         setTimeout(() => {
-          btn.disabled = false;
-          btn.textContent = "Resend";
+          if (!resendCooldownInterval) {
+            btn.disabled = false;
+            btn.textContent = "Resend";
+          }
         }, 1200);
       }
     });

@@ -12,7 +12,7 @@ const multer = require('multer');
 function transferReference(id) {
   const numericId = Number(id);
   return Number.isSafeInteger(numericId) && numericId > 0
-    ? `T${numericId.toString(36).toUpperCase()}`.slice(0, 12)
+    ? `T${numericId.toString(36).toUpperCase().padStart(11, "0")}`
     : null;
 }
 const { authenticateToken, checkAdmin } = require('../middleware/authMiddleware');

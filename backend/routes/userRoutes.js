@@ -76,7 +76,7 @@ const proofupload = multer({ storage: proofstorage });
 // otp start 
 const crypto = require("crypto");
 
-const OTP_TTL_MINUTES = 5;
+const OTP_TTL_MINUTES = 4;
 const OTP_MAX_ATTEMPTS = 5;
 // -------------------- Helper Functions -------------------- //
 function generateOtp(len = 6) {
@@ -93,7 +93,7 @@ function hashOtp(otp) {
 function transferReference(id) {
   const numericId = Number(id);
   return Number.isSafeInteger(numericId) && numericId > 0
-    ? `T${numericId.toString(36).toUpperCase()}`.slice(0, 12)
+    ? `T${numericId.toString(36).toUpperCase().padStart(11, "0")}`
     : null;
 }
 function getSetting(keyName, defaultValue, cb) {
@@ -914,7 +914,8 @@ router.post("/transfer/local/resend-otp", authenticateToken, async (req, res) =>
         u.email,
         u.full_name,
         u.currency_sign,
-        o.last_sent_at
+        o.last_sent_at,
+        TIMESTAMPDIFF(SECOND, o.last_sent_at, NOW()) AS seconds_since_sent
      FROM transfers t
      JOIN users u ON u.id = t.user_id
      JOIN transfer_otps o ON o.transfer_id = t.id
@@ -933,14 +934,14 @@ router.post("/transfer/local/resend-otp", authenticateToken, async (req, res) =>
         return res.status(400).json({ error: "Transfer is not awaiting OTP" });
       }
 
-      // 2️⃣ Rate limit (60s resend cooldown)
-      const COOLDOWN_SECONDS = 60;
+      // Enforce a two-minute cooldown after initial delivery and each resend.
+      const COOLDOWN_SECONDS = 120;
       if (r.last_sent_at) {
-        const lastSent = new Date(r.last_sent_at).getTime();
-        if (Date.now() - lastSent < COOLDOWN_SECONDS * 1000) {
+        const secondsSinceSent = Number(r.seconds_since_sent || 0);
+        if (secondsSinceSent < COOLDOWN_SECONDS) {
           return res.status(429).json({
             error: "Please wait before requesting another OTP",
-            retry_after_seconds: COOLDOWN_SECONDS
+            retry_after_seconds: COOLDOWN_SECONDS - secondsSinceSent
           });
         }
       }
@@ -978,7 +979,8 @@ router.post("/transfer/local/resend-otp", authenticateToken, async (req, res) =>
             message: "OTP resent successfully",
             transfer_id,
             transfer_reference: transferReference(transfer_id),
-            otp_expires_in_minutes: OTP_TTL_MINUTES
+            otp_expires_in_minutes: OTP_TTL_MINUTES,
+            retry_after_seconds: 120
           });
         }
       );
@@ -1645,7 +1647,8 @@ router.post("/transfer/wire/resend-otp", authenticateToken, (req, res) => {
         u.email,
         u.full_name,
         u.currency_sign,
-        o.last_sent_at
+        o.last_sent_at,
+        TIMESTAMPDIFF(SECOND, o.last_sent_at, NOW()) AS seconds_since_sent
      FROM transfers t
      JOIN users u ON u.id = t.user_id
      JOIN transfer_otps o ON o.transfer_id = t.id
@@ -1663,13 +1666,13 @@ router.post("/transfer/wire/resend-otp", authenticateToken, (req, res) => {
       }
 
       // resend cooldown
-      const COOLDOWN_SECONDS = 60;
+      const COOLDOWN_SECONDS = 120;
       if (r.last_sent_at) {
-        const lastSent = new Date(r.last_sent_at).getTime();
-        if (Date.now() - lastSent < COOLDOWN_SECONDS * 1000) {
+        const secondsSinceSent = Number(r.seconds_since_sent || 0);
+        if (secondsSinceSent < COOLDOWN_SECONDS) {
           return res.status(429).json({
             error: "Please wait before requesting another OTP",
-            retry_after_seconds: COOLDOWN_SECONDS,
+            retry_after_seconds: COOLDOWN_SECONDS - secondsSinceSent,
           });
         }
       }
@@ -1704,6 +1707,7 @@ router.post("/transfer/wire/resend-otp", authenticateToken, (req, res) => {
             transfer_id,
             transfer_reference: transferReference(transfer_id),
             otp_expires_in_minutes: OTP_TTL_MINUTES,
+            retry_after_seconds: 120,
           });
         }
       );
