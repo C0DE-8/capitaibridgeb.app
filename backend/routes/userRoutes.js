@@ -995,7 +995,6 @@ router.get('/transfer/history/local', authenticateToken, (req, res) => {
     JOIN users u ON t.user_id = u.id
     WHERE t.user_id = ? AND t.transfer_type = 'local'
     ORDER BY t.created_at DESC
-    LIMIT 50
   `;
 
   db.query(query, [userId], (err, results) => {
@@ -1725,7 +1724,6 @@ router.get('/transfer/history/wire', authenticateToken, async (req, res) => {
       JOIN users u ON t.user_id = u.id
       WHERE t.user_id = ? AND t.transfer_type = 'wire'
       ORDER BY t.created_at DESC
-      LIMIT 50
     `, [userId]);
 
     const result = rows.map(row => ({

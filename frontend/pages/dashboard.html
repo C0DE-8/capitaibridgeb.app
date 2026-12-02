@@ -606,12 +606,18 @@
                 ...allLocalTransactions.map(tx => ({ ...tx, type: 'local', date: tx.date || tx.created_at })),
                 ...allSelfTransactions.map(tx => ({ ...tx, type: 'self', date: tx.created_at }))
             ];
+            // Simulated transactions are part of transfer history too. Parse SQL
+            // timestamps as UTC so their calendar month is stable across browsers.
             let hasData = false;
 
             transactions.forEach(transaction => {
-                const date = parseTransactionDate(transaction.date);
-                if (!date) return;
-                const monthIndex = monthIndexes.get(`${date.getFullYear()}-${date.getMonth()}`);
+                const rawDate = String(transaction.date || '').trim();
+                const sqlDateParts = rawDate.match(/^(\d{4})-(\d{2})-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/);
+                const date = sqlDateParts ? null : parseTransactionDate(rawDate);
+                if (!sqlDateParts && !date) return;
+                const year = sqlDateParts ? Number(sqlDateParts[1]) : date.getFullYear();
+                const month = sqlDateParts ? Number(sqlDateParts[2]) - 1 : date.getMonth();
+                const monthIndex = monthIndexes.get(`${year}-${month}`);
                 if (monthIndex === undefined) return;
 
                 const direction = getTxDirection(transaction);

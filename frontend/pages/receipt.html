@@ -33,12 +33,6 @@
       background-position: 0 0, 14px 14px;
     }
 
-    /* Stamp */
-    .stamp {
-      transform: rotate(-10deg);
-      letter-spacing: 0.12em;
-    }
-
     /* Watermark */
     .wm {
       position: absolute;
@@ -54,20 +48,6 @@
       color: #0f172a;
       transform: rotate(-18deg);
       user-select: none;
-    }
-
-    /* Fake barcode */
-    .barcode {
-      height: 42px;
-      background: repeating-linear-gradient(
-        90deg,
-        rgba(15, 23, 42, 0.85) 0px,
-        rgba(15, 23, 42, 0.85) 2px,
-        transparent 2px,
-        transparent 5px
-      );
-      border-radius: 8px;
-      opacity: 0.85;
     }
 
     /* Print rules */
@@ -127,11 +107,7 @@
         <div class="flex items-center justify-between mb-6">
           <div>
             <h1 class="text-2xl md:text-3xl font-bold text-white mb-1">CapitaiBridge</h1>
-            <p class="text-green-100 text-sm">Official Wire Transfer Receipt</p>
-          </div>
-          <div class="text-right">
-            <div class="text-green-100 text-xs mb-1">Receipt No.</div>
-            <div id="receiptNumber" class="text-white font-mono font-bold text-sm md:text-base">-</div>
+            <p class="text-green-100 text-sm">Transfer Receipt</p>
           </div>
         </div>
 
@@ -155,13 +131,6 @@
             </div>
           </div>
 
-          <!-- Stamp -->
-          <div class="self-start sm:self-auto">
-            <div class="stamp inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-white/60 bg-white/10 text-white font-bold text-xs md:text-sm">
-              <span class="w-2 h-2 rounded-full bg-white"></span>
-              OFFICIAL RECEIPT
-            </div>
-          </div>
         </div>
       </div>
 
@@ -175,13 +144,6 @@
               <div class="text-xs text-gray-500 mb-1">Account Holder</div>
               <div id="accountHolder" class="text-lg md:text-xl font-bold text-gray-900 mb-1">-</div>
               <div class="flex flex-wrap gap-3 text-xs md:text-sm text-gray-600">
-                <div class="flex items-center">
-                  <svg class="w-4 h-4 mr-1 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
-                  </svg>
-                  <span id="userAccountNumber">-</span>
-                </div>
                 <div class="flex items-center">
                   <svg class="w-4 h-4 mr-1 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -207,15 +169,13 @@
                 </svg>
                 <span id="transferDate" class="text-sm font-medium text-gray-700">-</span>
               </div>
-              <span class="hidden sm:inline text-gray-300">•</span>
-              <span id="transferRefInline" class="text-xs font-mono text-gray-700">REF: -</span>
             </div>
           </div>
         </div>
 
         <!-- Invoice line -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6 print-break-avoid">
-          <div class="lg:col-span-2 bg-gray-50 rounded-xl p-4 md:p-6 border border-gray-200 relative">
+        <div class="grid grid-cols-1 gap-4 mb-6 print-break-avoid">
+          <div class="bg-gray-50 rounded-xl p-4 md:p-6 border border-gray-200 relative">
             <h3 class="text-base md:text-lg font-bold text-gray-900 mb-4 flex items-center">
               <svg class="w-5 h-5 text-primary mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -260,63 +220,8 @@
             </div>
           </div>
 
-          <!-- right column: barcode + signature -->
-          <div class="bg-white rounded-xl p-4 md:p-6 border border-gray-200 flex flex-col gap-4">
-            <div>
-              <div class="text-xs text-gray-500 mb-2 font-semibold uppercase tracking-wide">Verification Barcode</div>
-              <div class="barcode"></div>
-              <div id="barcodeText" class="mt-2 text-xs font-mono text-gray-700 break-words">-</div>
-            </div>
-
-            <div class="border-t border-gray-200 pt-4">
-              <div class="text-xs text-gray-500 mb-2 font-semibold uppercase tracking-wide">Authorized</div>
-              <div class="h-10 border-b border-dashed border-gray-300"></div>
-              <div class="text-xs text-gray-500 mt-1">Signature / Stamp</div>
-            </div>
-
-            <div class="mt-auto">
-              <div class="text-xs text-gray-500 mb-1">Receipt Generated</div>
-              <div id="timestamp" class="text-xs font-mono text-gray-700">-</div>
-            </div>
-          </div>
         </div>
 
-        <!-- Security codes -->
-        <div class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl p-4 md:p-6 border-2 border-amber-300 print-break-avoid">
-          <h3 class="text-base md:text-lg font-bold text-gray-900 mb-4 flex items-center">
-            <svg class="w-5 h-5 text-amber-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-            </svg>
-            Security Verification Codes
-          </h3>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
-            <div class="bg-white rounded-lg p-4 shadow-md border-2 border-amber-200">
-              <div class="text-xs text-gray-500 mb-2 font-semibold uppercase tracking-wide">IMF Code</div>
-              <div id="imfCode" class="text-lg md:text-xl font-bold text-amber-700 font-mono tracking-wider">****</div>
-            </div>
-            <div class="bg-white rounded-lg p-4 shadow-md border-2 border-amber-200">
-              <div class="text-xs text-gray-500 mb-2 font-semibold uppercase tracking-wide">COT Code</div>
-              <div id="cotCode" class="text-lg md:text-xl font-bold text-amber-700 font-mono tracking-wider">****</div>
-            </div>
-            <div class="bg-white rounded-lg p-4 shadow-md border-2 border-amber-200">
-              <div class="text-xs text-gray-500 mb-2 font-semibold uppercase tracking-wide">TAX Code</div>
-              <div id="taxCode" class="text-lg md:text-xl font-bold text-amber-700 font-mono tracking-wider">****</div>
-            </div>
-          </div>
-
-          <div class="mt-4 bg-amber-100 border border-amber-300 rounded-lg p-3">
-            <p class="text-xs text-amber-900 flex items-start">
-              <svg class="w-4 h-4 mr-2 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd"
-                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-                  clip-rule="evenodd"></path>
-              </svg>
-              <span><strong>Important:</strong> Keep this receipt for your records.</span>
-            </p>
-          </div>
-        </div>
 
         <!-- Status info box -->
         <div id="statusInfoBox" class="mt-6 bg-green-50 border-l-4 border-green-600 rounded-lg p-4 print-break-avoid">
@@ -336,7 +241,6 @@
         <div class="border-t-2 border-dashed border-gray-300 pt-4 mt-6">
           <div class="text-center text-xs text-gray-500 space-y-1">
             <p class="font-semibold text-gray-700">CapitaiBridge - Trusted Banking Since 1995</p>
-            <p>This is an official receipt from CapitaiBridge</p>
             <p>For inquiries, CapitaiBridge contact@capitaibridgeb.app</p>
             <p class="text-xs text-gray-400 mt-2">All transactions are secured with 256-bit encryption</p>
           </div>
@@ -401,7 +305,6 @@
 
         document.getElementById("userName").textContent = userProfile.full_name || userProfile.username || "User";
         document.getElementById("accountHolder").textContent = userProfile.full_name || userProfile.username || "User";
-        document.getElementById("userAccountNumber").textContent = userProfile.account_number || "-";
         document.getElementById("userEmail").textContent = userProfile.email || "-";
 
         if (userProfile.profile_image_url) {
@@ -515,16 +418,6 @@
       const transferData = JSON.parse(localStorage.getItem("lastTransfer") || "{}");
 
       // prefer backend transfer_id if present, else generate
-      const receiptNo = transferData.transfer_id
-        ? `WTR${String(transferData.transfer_id).padStart(8, "0")}`
-        : `WTR${Date.now().toString().slice(-10)}`;
-
-      document.getElementById("receiptNumber").textContent = receiptNo;
-
-      // show ref inline + barcode label
-      document.getElementById("transferRefInline").textContent = `REF: ${receiptNo}`;
-      document.getElementById("barcodeText").textContent = `${receiptNo} • ${new Date().toISOString()}`;
-
       const amount = parseFloat(transferData.amount || 0);
       document.getElementById("transferAmount").textContent = `${currencySign}${amount.toFixed(2)}`;
 
@@ -535,15 +428,6 @@
         day: "numeric",
         hour: "2-digit",
         minute: "2-digit",
-      });
-
-      document.getElementById("timestamp").textContent = new Date().toLocaleString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
       });
 
       updateStatusDisplay(transferData.status);
@@ -558,11 +442,6 @@
       document.getElementById("bankCountry").textContent = transferData.bank_country || "-";
       document.getElementById("routingNumber").textContent = transferData.routine_number || "-";
       document.getElementById("reason").textContent = transferData.reason || "-";
-
-      // Codes
-      document.getElementById("imfCode").textContent = transferData.imf_code || "****";
-      document.getElementById("cotCode").textContent = transferData.cot_code || "****";
-      document.getElementById("taxCode").textContent = transferData.tax_code || "****";
 
       // optional: clear after show
       localStorage.removeItem("lastTransfer");

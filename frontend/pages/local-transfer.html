@@ -94,7 +94,7 @@
     <div class="grid md:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-8">
       <div class="glass rounded-2xl p-6 shadow-lg">
         <div class="flex items-center space-x-4">
-          <img id="userImage" src="/placeholder.svg?height=60&width=60" alt="User" class="w-14 h-14 rounded-full border-2 border-primary/20" />
+          <img id="userImage" src="/placeholder.svg?height=60&width=60" alt="User" class="w-14 h-14 rounded-full border-2 border-primary/20 hidden" />
           <div>
             <p class="text-sm text-gray-600">Account Holder</p>
             <p id="fullName" class="text-lg font-bold text-gray-900">Loading...</p>
@@ -491,10 +491,12 @@
         document.getElementById("currencySign").textContent = currencySign;
 
         if (profile.profile_image_url) {
-          const imageUrl = profile.profile_image_url.startsWith("http")
-            ? profile.profile_image_url
-            : `https://api.dapaystrix.com${profile.profile_image_url}`;
-          document.getElementById("userImage").src = imageUrl;
+          const userImage = document.getElementById("userImage");
+          userImage.onerror = () => userImage.classList.add("hidden");
+          userImage.onload = () => userImage.classList.remove("hidden");
+          userImage.src = window.getApiAssetUrl(profile.profile_image_url);
+        } else {
+          document.getElementById("userImage").classList.add("hidden");
         }
       } catch (error) {
         console.error("Failed to load user info:", error);
