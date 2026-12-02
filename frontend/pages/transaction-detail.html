@@ -231,7 +231,7 @@
             
             document.getElementById('transactionDate').textContent = t.date;
             document.getElementById('transactionType').textContent = `${t.type.toUpperCase()} Transfer`;
-            document.getElementById('transactionId').textContent = `#${t.id}`;
+            document.getElementById('transactionId').textContent = t.reference || `#${t.id}`;
             document.getElementById('fromAccount').textContent = t.from_account === 'current' ? 'Current Account' : 'Savings Account';
             
             if (t.fee) {

@@ -186,6 +186,10 @@
 
             <div class="space-y-3">
               <div class="flex justify-between items-center py-2 border-b border-gray-200">
+                <span class="text-gray-600 text-sm">Transfer ID</span>
+                <span id="transferReference" class="font-mono font-semibold text-gray-900 text-sm">-</span>
+              </div>
+              <div class="flex justify-between items-center py-2 border-b border-gray-200">
                 <span class="text-gray-600 text-sm">Status</span>
                 <span id="statusDetail" class="font-semibold text-sm">-</span>
               </div>
@@ -420,6 +424,7 @@
       // prefer backend transfer_id if present, else generate
       const amount = parseFloat(transferData.amount || 0);
       document.getElementById("transferAmount").textContent = `${currencySign}${amount.toFixed(2)}`;
+      document.getElementById("transferReference").textContent = transferData.transfer_reference || "-";
 
       const transferDate = transferData.timestamp ? new Date(transferData.timestamp) : new Date();
       document.getElementById("transferDate").textContent = transferDate.toLocaleString("en-US", {

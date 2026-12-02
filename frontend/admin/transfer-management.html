@@ -394,7 +394,7 @@
         }
 
         function checkAuth() {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem('adminToken');
             if (!token) {
                 window.location.href = '../auth/admin.html';
                 return false;
@@ -420,7 +420,7 @@
             }
 
             try {
-                const token = localStorage.getItem('token');
+                const token = localStorage.getItem('adminToken');
                 const response = await axios.post(
                     `${API_BASE_URL}/set-transfer-fee`,
                     { type, fee_amount: feeAmount },
@@ -454,7 +454,7 @@
             showSkeletonLoaders();
             
             try {
-                const token = localStorage.getItem('token');
+                const token = localStorage.getItem('adminToken');
                 const response = await axios.get(`${API_BASE_URL}/all-transfers`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
@@ -547,7 +547,7 @@
 
                 return `
                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
-                        <td class="px-4 py-3 text-sm text-gray-900 dark:text-white">${t.id}</td>
+                        <td class="px-4 py-3 text-sm text-gray-900 dark:text-white">${t.reference || t.id}</td>
                         <td class="px-4 py-3 text-sm">
                             <div class="text-gray-900 dark:text-white font-medium">${t.full_name}</div>
                             <div class="text-gray-500 dark:text-gray-400 text-xs">${t.email}</div>
@@ -575,7 +575,7 @@
                         </td>
                         <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">${t.date}</td>
                         <td class="px-4 py-3 text-sm">
-                            <button onclick="openStatusModal(${t.id}, '${t.status}')" class="px-3 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700 transition-colors">
+                            <button onclick="openStatusModal(${t.id}, '${t.status}', '${t.reference || t.id}')" class="px-3 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700 transition-colors">
                                 Update
                             </button>
                         </td>
@@ -641,9 +641,9 @@
             displayTransfers();
         }
 
-        function openStatusModal(transferId, currentStatus) {
+        function openStatusModal(transferId, currentStatus, transferReference) {
             currentTransferId = transferId;
-            document.getElementById('modalTransferId').textContent = transferId;
+            document.getElementById('modalTransferId').textContent = transferReference || transferId;
             document.getElementById('modalCurrentStatus').textContent = currentStatus.toUpperCase();
             document.getElementById('newStatus').value = currentStatus;
             document.getElementById('statusModal').classList.remove('hidden');
@@ -658,7 +658,7 @@
             const newStatus = document.getElementById('newStatus').value;
 
             try {
-                const token = localStorage.getItem('token');
+                const token = localStorage.getItem('adminToken');
                 const response = await axios.put(
                     `${API_BASE_URL}/update-transfer-status/${currentTransferId}`,
                     { status: newStatus },
@@ -679,7 +679,7 @@
 
         async function loadTransferFees() {
             try {
-                const token = localStorage.getItem('token');
+                const token = localStorage.getItem('adminToken');
                 const response = await axios.get(`${API_BASE_URL}/transfer-fee`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
@@ -709,7 +709,7 @@
         // Security code settings functions
         async function loadSecurityCodeSettings() {
             try {
-                const token = localStorage.getItem('token');
+                const token = localStorage.getItem('adminToken');
                 const response = await axios.get(`${API_BASE_URL}/security-codes/settings`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
@@ -734,7 +734,7 @@
             const toggleAll = document.getElementById('toggleAllCodes').checked;
             
             try {
-                const token = localStorage.getItem('token');
+                const token = localStorage.getItem('adminToken');
                 const response = await axios.post(
                     `${API_BASE_URL}/security-codes/settings`,
                     { require_codes: toggleAll },
@@ -759,7 +759,7 @@
             const isEnabled = checkbox.checked;
             
             try {
-                const token = localStorage.getItem('token');
+                const token = localStorage.getItem('adminToken');
                 const payload = {};
                 payload[`require_${codeType}`] = isEnabled;
                 

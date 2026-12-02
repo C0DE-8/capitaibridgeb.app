@@ -305,12 +305,12 @@
     // ---------------------------
     function getToken() {
       // ✅ your existing storage key in your dashboard code
-      return localStorage.getItem("token");
+      return localStorage.getItem("adminToken");
     }
 
     function checkAuth() {
       const token = getToken();
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const user = JSON.parse(localStorage.getItem("adminUser") || "{}");
 
       // ✅ allow either user.role === 'admin' OR user.is_admin truthy
       if (!token || (((!user.role || user.role !== "admin") && !user.is_admin))) {
@@ -325,8 +325,8 @@
     }
 
     function handleLogout() {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
+      localStorage.removeItem("adminToken");
+      localStorage.removeItem("adminUser");
       window.location.href = "../auth/admin.html";
     }
 

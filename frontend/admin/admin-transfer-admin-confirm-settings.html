@@ -250,8 +250,8 @@
     // AUTH
     // =========================
     function checkAuth() {
-      const token = localStorage.getItem("token");
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const token = localStorage.getItem("adminToken");
+      const user = JSON.parse(localStorage.getItem("adminUser") || "{}");
 
       if (!token || (((!user.role || user.role !== "admin") && !user.is_admin))) {
         window.location.href = "../auth/admin.html";
@@ -265,8 +265,8 @@
     }
 
     function handleLogout() {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
+      localStorage.removeItem("adminToken");
+      localStorage.removeItem("adminUser");
       window.location.href = "../auth/admin.html";
     }
 

@@ -180,8 +180,8 @@
         });
 
         function checkAuth() {
-            const token = localStorage.getItem('token');
-            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const token = localStorage.getItem('adminToken');
+            const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
             
             if (!token || (!user.role || user.role !== 'admin') && !user.is_admin) {
                 window.location.href = '../auth/admin.html';
@@ -191,19 +191,19 @@
         }
 
         document.getElementById('logoutButton').addEventListener('click', () => {
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
+            localStorage.removeItem('adminToken');
+            localStorage.removeItem('adminUser');
             window.location.href = '../auth/admin.html';
         });
 
         document.getElementById('logoutButtonMobile').addEventListener('click', () => {
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
+            localStorage.removeItem('adminToken');
+            localStorage.removeItem('adminUser');
             window.location.href = '../auth/admin.html';
         });
 
         async function loadDeposits() {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem('adminToken');
             try {
                 const response = await axios.get(`${API_BASE_URL}/deposits`, {
                     headers: { Authorization: `Bearer ${token}` }
@@ -303,7 +303,7 @@
         }
 
         async function confirmDeposit(depositId) {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem('adminToken');
             const spinner = document.querySelector(`.confirm-spinner-${depositId}`);
             
             spinner.classList.remove('hidden');
@@ -327,7 +327,7 @@
                 return;
             }
 
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem('adminToken');
             const spinner = document.querySelector(`.reject-spinner-${depositId}`);
             
             spinner.classList.remove('hidden');

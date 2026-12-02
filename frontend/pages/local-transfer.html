@@ -355,6 +355,7 @@
 
     let transferFormData = null;
     let createdTransferId = null;
+    let createdTransferReference = null;
     let otpCountdownInterval = null;
 
     let actualCurrentBalance = 0;
@@ -680,6 +681,7 @@
             transfer_type: "local",
             status,
             transfer_id: data.transfer_id,
+            transfer_reference: data.transfer_reference,
             timestamp: new Date().toISOString(),
             message: userSafeMessage(data.message, status),
           };
@@ -702,7 +704,8 @@
 
         // OTP required => show OTP modal
         createdTransferId = data.transfer_id;
-        document.getElementById("otpMetaText").textContent = `Transfer ID: #${createdTransferId}`;
+        createdTransferReference = data.transfer_reference || null;
+        document.getElementById("otpMetaText").textContent = `Transfer ID: ${createdTransferReference || "—"}`;
 
         openMessageModal({
           type: "info",
@@ -772,6 +775,7 @@
       try {
         const resp = await axios.post(`${API_BASE_URL}/transfer/local/verify`, {
           transfer_id: createdTransferId,
+          transfer_reference: createdTransferReference,
           otp,
         });
 
@@ -788,6 +792,7 @@
           transfer_type: "local",
           status,
           transfer_id: createdTransferId,
+          transfer_reference: createdTransferReference,
           timestamp: new Date().toISOString(),
           message: userSafeMessage(data.message, status),
         };
@@ -832,6 +837,7 @@
       try {
         const resp = await axios.post(`${API_BASE_URL}/transfer/local/resend-otp`, {
           transfer_id: createdTransferId,
+          transfer_reference: createdTransferReference,
         });
 
         startOtpCountdown((resp.data.otp_expires_in_minutes || 5) * 60);

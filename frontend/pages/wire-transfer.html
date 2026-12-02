@@ -604,6 +604,7 @@
 
     let transferFormData = null;
     let pendingTransferId = null;
+    let pendingTransferReference = null;
     let otpExpiresMinutes = null;
     let adminConfirmEnabled = false;
     const draftStorageKey = `wireTransferDrafts:${user.id || "guest"}`;
@@ -1072,12 +1073,14 @@
         const data = r.data || {};
 
         pendingTransferId = data.transfer_id || null;
+        pendingTransferReference = data.transfer_reference || null;
         adminConfirmEnabled = !!data.admin_confirm_enabled;
 
         if (data.otp_enabled) {
           otpExpiresMinutes = data.otp_expires_in_minutes ?? null;
           localStorage.setItem(`${draftStorageKey}:pendingOtp`, JSON.stringify({
             transferId: pendingTransferId,
+            transferReference: pendingTransferReference,
             data: transferFormData,
             adminConfirmEnabled,
             createdAt: new Date().toISOString()
@@ -1086,7 +1089,7 @@
           closeModal("pinModal");
           document.getElementById("otp").value = "";
           document.getElementById("otpExpiryHint").textContent = otpExpiresMinutes ? `OTP expires in ${otpExpiresMinutes} minute(s).` : "";
-          document.getElementById("otpMetaText").textContent = `Enter the 6-digit OTP to confirm this wire transfer. Transfer ID: #${pendingTransferId || "—"}`;
+          document.getElementById("otpMetaText").textContent = `Enter the 6-digit OTP to confirm this wire transfer. Transfer ID: ${pendingTransferReference || "—"}`;
           document.getElementById("resendHint").textContent = "";
           openModal("otpModal");
 
@@ -1101,6 +1104,7 @@
           ...transferFormData,
           pin: "******",
           transfer_id: pendingTransferId,
+          transfer_reference: pendingTransferReference,
           otp_enabled: false,
           admin_confirm_enabled: adminConfirmEnabled,
           status,
@@ -1156,6 +1160,7 @@
           ...transferFormData,
           pin: "******",
           transfer_id: pendingTransferId,
+          transfer_reference: pendingTransferReference,
           otp_enabled: true,
           otp_status: data.otp_status || "verified",
           admin_confirm_enabled: !!data.admin_confirm_enabled,
@@ -1254,9 +1259,10 @@
           const pending = JSON.parse(localStorage.getItem(`${draftStorageKey}:pendingOtp`) || "null");
           if (pending?.transferId && pending?.data) {
             pendingTransferId = pending.transferId;
+            pendingTransferReference = pending.transferReference || null;
             transferFormData = pending.data;
             adminConfirmEnabled = !!pending.adminConfirmEnabled;
-            document.getElementById("otpMetaText").textContent = `Enter the 6-digit OTP to confirm this wire transfer. Transfer ID: #${pendingTransferId}`;
+            document.getElementById("otpMetaText").textContent = `Enter the 6-digit OTP to confirm this wire transfer. Transfer ID: ${pendingTransferReference || "—"}`;
             document.getElementById("otpExpiryHint").textContent = "If the code has expired, request a new one.";
             openModal("otpModal");
           }

@@ -550,7 +550,7 @@
     });
 
     function checkAuth() {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('adminToken');
       if (!token) {
         window.location.href = '../auth/admin.html';
         return false;
@@ -584,7 +584,7 @@
     document.getElementById('simulateForm').addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('adminToken');
       const userId = document.getElementById('userId').value;
       const simulateBtn = document.getElementById('simulateBtn');
 
@@ -665,7 +665,7 @@
     }
 
     async function loadHistory(userId, type) {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('adminToken');
       const container = document.getElementById('historyContainer');
 
       container.innerHTML = '<p class="text-gray-500 text-center py-8">Loading...</p>';
@@ -853,7 +853,7 @@
     });
 
     async function saveTransferUpdate() {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("adminToken");
       const transferId = document.getElementById("editTransferId").value;
 
       const transfer_type = document.getElementById("edit_transfer_type").value;
@@ -918,7 +918,7 @@
        Users Modal
        ========================================================= */
     async function loadUsers(page = 1, search = '') {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('adminToken');
       const userList = document.getElementById('userList');
 
       userList.innerHTML = '<p class="text-gray-500 text-center py-8">Loading users...</p>';

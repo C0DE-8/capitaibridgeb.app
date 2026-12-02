@@ -587,7 +587,7 @@
         });
 
         function checkAuth() {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem('adminToken');
             if (!token) {
                 window.location.href = '../auth/admin.html';
                 return false;
@@ -1134,7 +1134,7 @@
                 });
                 
                 // Store the user's token and redirect to user dashboard
-                localStorage.setItem('token', response.data.token);
+                localStorage.setItem('adminToken', response.data.token);
                 showToast('Impersonation successful! Redirecting to user dashboard...', 'success');
                 
                 setTimeout(() => {
