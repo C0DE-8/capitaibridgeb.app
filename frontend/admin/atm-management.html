@@ -103,6 +103,21 @@
             </div>
         </div>
 
+        <div class="mb-6 rounded-xl border border-red-200 bg-red-50 p-5 dark:border-red-900 dark:bg-red-900/20">
+            <h2 class="text-lg font-bold text-gray-900 dark:text-white">Issue a card to a user</h2>
+            <p class="mb-4 mt-1 text-sm text-gray-600 dark:text-gray-300">Admins can issue and activate a card even when the user has not requested one.</p>
+            <div class="grid gap-3 sm:grid-cols-[1fr_220px_auto]">
+                <select id="issueCardUser" class="rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                    <option value="">Choose a user</option>
+                </select>
+                <select id="issueCardAccountType" class="rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                    <option value="current">Current account</option>
+                    <option value="savings">Savings account</option>
+                </select>
+                <button id="issueCardBtn" type="button" class="rounded-lg bg-red-600 px-5 py-2 font-medium text-white hover:bg-red-700">Issue active card</button>
+            </div>
+        </div>
+
         <!-- Updated ATM card requests table with filter and actions -->
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 transition-colors duration-200">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
@@ -247,6 +262,49 @@
                 document.getElementById('savingsFeeDisplay').textContent = 'Error';
             }
         }
+
+        async function loadIssueCardUsers() {
+            try {
+                const token = localStorage.getItem('token');
+                const users = [];
+                let page = 1;
+                let pages = 1;
+                while (page <= pages) {
+                    const response = await axios.get(`${API_BASE_URL}/users?page=${page}&pageSize=100`, { headers: { Authorization: `Bearer ${token}` } });
+                    const payload = response.data || {};
+                    users.push(...(payload.users || []));
+                    pages = Number(payload.pages || 1);
+                    page += 1;
+                }
+                const select = document.getElementById('issueCardUser');
+                select.innerHTML = '<option value="">Choose a user</option>' + users.map(user =>
+                    `<option value="${Number(user.id)}">${escapeHtml(user.full_name || user.username || `User ${user.id}`)} · #${Number(user.id)}</option>`
+                ).join('');
+            } catch (error) {
+                showToast(error.response?.data?.error || 'Could not load users for card issuance', 'error');
+            }
+        }
+
+        function escapeHtml(value) {
+            return String(value || '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
+        }
+
+        document.getElementById('issueCardBtn').addEventListener('click', async () => {
+            const userId = Number(document.getElementById('issueCardUser').value);
+            if (!userId) return showToast('Choose a user first', 'warning');
+            if (!confirm('Issue and activate a new card for this user?')) return;
+            try {
+                const token = localStorage.getItem('token');
+                const response = await axios.post(`${API_BASE_URL}/atm-cards/issue`, {
+                    user_id: userId,
+                    account_type: document.getElementById('issueCardAccountType').value
+                }, { headers: { Authorization: `Bearer ${token}` } });
+                showToast(response.data.message || 'Card issued', 'success');
+                loadATMCards();
+            } catch (error) {
+                showToast(error.response?.data?.error || 'Failed to issue card', 'error');
+            }
+        });
 
         async function setCardFee(accountType) {
             const feeInput = accountType === 'current' ? document.getElementById('currentFee') : document.getElementById('savingsFee');
@@ -421,6 +479,7 @@
         if (checkAuth()) {
             initTheme();
             loadCardFees();
+            loadIssueCardUsers();
             loadATMCards();
         }
     </script>

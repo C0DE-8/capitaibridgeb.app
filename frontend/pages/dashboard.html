@@ -403,6 +403,7 @@
                         </div>
                     </div>
                 </div>
+                <a id="cardRequestPrompt" href="settings.html" class="hidden mt-4 self-start rounded-lg bg-white/15 px-4 py-2 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/25">Request your ATM card</a>
             </div>
 
             <div class="dashboard-card rounded-2xl border border-white/80 bg-white/70 p-6 shadow-sm backdrop-blur-2xl">
@@ -862,12 +863,14 @@
         }
 
         async function loadATMCard() {
+            document.getElementById('toggleCVV').classList.remove('hidden');
             try {
                 const response = await axios.get(`${API_BASE_URL}/atm-card-info`);
                 const cards = response.data.cards;
                 
                 if (cards && cards.length > 0) {
                     const card = cards[0];
+                    document.getElementById('cardRequestPrompt').classList.add('hidden');
                     const cardNumberEl = document.getElementById('cardNumber');
                     const cardHolderEl = document.getElementById('cardHolder');
                     const cardExpiryEl = document.getElementById('cardExpiry');
@@ -885,14 +888,18 @@
                     cardExpiryEl.classList.add('fade-in');
                     document.getElementById('cardStatus').classList.add('fade-in');
                 } else {
-                    setCardStatus(false, 'No card available');
                     document.getElementById('cardNumber').textContent = '•••• •••• •••• ••••';
-                    document.getElementById('cardHolder').textContent = 'No Card';
-                    document.getElementById('cardExpiry').textContent = 'MM/YY';
+                    document.getElementById('cardHolder').textContent = 'Request your ATM card';
+                    document.getElementById('cardExpiry').textContent = '••/••';
+                    document.getElementById('cardCVV').textContent = '•••';
+                    document.getElementById('toggleCVV').classList.add('hidden');
+                    document.getElementById('cardRequestPrompt').classList.remove('hidden');
+                    setCardStatus(false, 'Card not issued');
                 }
             } catch (error) {
                 console.error('Failed to load ATM card:', error);
                 setCardStatus(false, 'Error loading card');
+                document.getElementById('cardRequestPrompt').classList.add('hidden');
                 document.getElementById('cardNumber').textContent = '•••• •••• •••• ••••';
                 document.getElementById('cardHolder').textContent = 'Error';
                 document.getElementById('cardExpiry').textContent = 'MM/YY';

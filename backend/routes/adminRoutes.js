@@ -1511,6 +1511,51 @@ router.get('/card-fee', authenticateToken, checkAdmin, (req, res) => {
   );
 });
 
+// Admin issues a card directly to a user, whether or not they requested one.
+router.post('/atm-cards/issue', authenticateToken, checkAdmin, async (req, res) => {
+  const userId = Number(req.body?.user_id);
+  const accountType = String(req.body?.account_type || '').toLowerCase();
+  if (!Number.isInteger(userId) || userId < 1) return res.status(400).json({ error: 'Valid user_id is required' });
+  if (!['current', 'savings'].includes(accountType)) return res.status(400).json({ error: 'account_type must be current or savings' });
+
+  try {
+    const [[user]] = await db.promise().query('SELECT id, full_name FROM users WHERE id = ? LIMIT 1', [userId]);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const [existing] = await db.promise().query(
+      `SELECT id FROM atm_cards WHERE user_id = ? AND account_type = ? AND status IN ('pending', 'approved') LIMIT 1`,
+      [userId, accountType]
+    );
+    if (existing.length) return res.status(409).json({ error: 'User already has a pending or active card for this account type' });
+
+    const [[feeRow]] = await db.promise().query('SELECT fee FROM card_fees WHERE account_type = ? LIMIT 1', [accountType]);
+    const fee = Number(feeRow?.fee || 0);
+    const digits = length => Array.from({ length }, () => Math.floor(Math.random() * 10)).join('');
+    let cardNumber = `4${digits(15)}`;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const [[duplicate]] = await db.promise().query('SELECT id FROM atm_cards WHERE card_number = ? LIMIT 1', [cardNumber]);
+      if (!duplicate) break;
+      cardNumber = `4${digits(15)}`;
+    }
+    const expiry = new Date();
+    expiry.setFullYear(expiry.getFullYear() + 4);
+    const expiryDate = `${String(expiry.getMonth() + 1).padStart(2, '0')}/${String(expiry.getFullYear()).slice(-2)}`;
+    const holder = String(user.full_name || 'Card Holder').trim();
+    const cvv = digits(3);
+
+    const [result] = await db.promise().query(
+      `INSERT INTO atm_cards (user_id, account_type, card_number, card_holder_name, expiry_date, cvv, fee, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'approved')`,
+      [userId, accountType, cardNumber, holder, expiryDate, cvv, fee]
+    );
+    await logActivity(userId, 'atm_card_issued_by_admin', `Admin #${req.user.id} issued a ${accountType} ATM card`);
+    return res.status(201).json({ message: 'ATM card issued and activated', card_id: result.insertId });
+  } catch (error) {
+    console.error('Admin ATM card issue error:', error);
+    return res.status(500).json({ error: 'Failed to issue ATM card' });
+  }
+});
+
 // Admin edits an ATM card request/card
 router.put('/atm-cards/:id', authenticateToken, checkAdmin, async (req, res) => {
   const { id } = req.params;
