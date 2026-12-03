@@ -550,7 +550,11 @@ CREATE TABLE `support_messages` (
   `ticket_id` int(11) NOT NULL,
   `sender` enum('user','admin') NOT NULL,
   `message` text NOT NULL,
-  `created_at` datetime DEFAULT NULL
+  `created_at` datetime DEFAULT NULL,
+  `attachment_url` varchar(255) DEFAULT NULL,
+  `attachment_name` varchar(255) DEFAULT NULL,
+  `attachment_type` varchar(120) DEFAULT NULL,
+  `attachment_size` int(10) unsigned DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -959,7 +963,8 @@ ALTER TABLE `settings`
 --
 ALTER TABLE `support_messages`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `ticket_id` (`ticket_id`);
+  ADD KEY `ticket_id` (`ticket_id`),
+  ADD KEY `idx_support_messages_attachment_url` (`attachment_url`);
 
 --
 -- Indexes for table `support_tickets`

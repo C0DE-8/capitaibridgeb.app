@@ -9,6 +9,7 @@ const { logActivity } = require('../utils/activityLogger');
 const { authenticateToken } = require('../middleware/authMiddleware');
 const { sendAtmCardRequestEmail,sendTransferOTPEmail } = require('../utils/mailer'); 
 const { notifyAdmins } = require('../services/telegram');
+const transactionReference = require('../utils/transactionReference');
 
 
 const router = express.Router();
@@ -89,12 +90,6 @@ function hashOtp(otp) {
   // add a secret salt so hashes can't be guessed from DB dump
   const secret = process.env.OTP_SECRET || "otp_secret_change_me";
   return crypto.createHash("sha256").update(`${otp}:${secret}`).digest("hex");
-}
-function transferReference(id) {
-  const numericId = Number(id);
-  return Number.isSafeInteger(numericId) && numericId > 0
-    ? `T${numericId.toString(36).toUpperCase().padStart(11, "0")}`
-    : null;
 }
 function getSetting(keyName, defaultValue, cb) {
   db.query(
@@ -614,7 +609,7 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
                               ? "Transfer completed (OTP + admin confirmation disabled)."
                               : "Transfer initiated. Awaiting admin confirmation.",
                           transfer_id: transferId,
-                        transfer_reference: transferReference(transferId),
+                        transfer_reference: transactionReference(transferId),
                           status: statusIfNoOtp,
                           otp_enabled: false,
                           admin_confirm_enabled: adminConfirmEnabled,
@@ -685,7 +680,7 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
                       return res.json({
                         message: "OTP sent. Confirm transfer with OTP.",
                         transfer_id: transferId,
-                        transfer_reference: transferReference(transferId),
+                        transfer_reference: transactionReference(transferId),
                         otp_expires_in_minutes: OTP_TTL_MINUTES,
                         pending: true,
                         otp_status: "pending_otp",
@@ -792,7 +787,7 @@ router.post("/transfer/local/verify", authenticateToken, (req, res) => {
             return res.json({
               message: `OTP verified. Transfer confirmed. Total ${currency}${total.toFixed(2)} deducted.`,
               transfer_id,
-              transfer_reference: transferReference(transfer_id),
+              transfer_reference: transactionReference(transfer_id),
               status: r.status,        // stays whatever your DB expects (processing, etc.)
               otp_status: "verified",
             });
@@ -978,7 +973,7 @@ router.post("/transfer/local/resend-otp", authenticateToken, async (req, res) =>
           return res.json({
             message: "OTP resent successfully",
             transfer_id,
-            transfer_reference: transferReference(transfer_id),
+            transfer_reference: transactionReference(transfer_id),
             otp_expires_in_minutes: OTP_TTL_MINUTES,
             retry_after_seconds: 120
           });
@@ -1020,7 +1015,7 @@ router.get('/transfer/history/local', authenticateToken, (req, res) => {
 
     const formatted = results.map(t => ({
       id: t.id,
-      reference: transferReference(t.id),
+      reference: transactionReference(t.id),
       type: t.transfer_type,
       entry_type: t.entry_type, // ✅ added
       from_account: t.from_account,
@@ -1390,7 +1385,7 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
                                     ? "Wire transfer completed (OTP + admin confirmation disabled)."
                                     : "Wire transfer initiated. Awaiting admin confirmation.",
                                 transfer_id: transferId,
-                        transfer_reference: transferReference(transferId),
+                        transfer_reference: transactionReference(transferId),
                                 status: statusIfNoOtp,
                                 otp_enabled: false,
                                 admin_confirm_enabled: adminConfirmEnabled,
@@ -1482,7 +1477,7 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
                               ok: true,
                               message: "OTP sent. Confirm wire transfer with OTP.",
                               transfer_id: transferId,
-                        transfer_reference: transferReference(transferId),
+                        transfer_reference: transactionReference(transferId),
                               otp_expires_in_minutes: OTP_TTL_MINUTES,
                               pending: true,
                               otp_status: "pending_otp",
@@ -1613,7 +1608,7 @@ router.post("/transfer/wire/verify", authenticateToken, (req, res) => {
               ok: true,
               message: `OTP verified. Wire transfer confirmed. Total ${currency}${total.toFixed(2)} deducted.`,
               transfer_id,
-              transfer_reference: transferReference(transfer_id),
+              transfer_reference: transactionReference(transfer_id),
               status: r.status, // stays whatever your DB uses (processing)
               otp_status: "verified",
             });
@@ -1705,7 +1700,7 @@ router.post("/transfer/wire/resend-otp", authenticateToken, (req, res) => {
             ok: true,
             message: "OTP resent successfully",
             transfer_id,
-            transfer_reference: transferReference(transfer_id),
+            transfer_reference: transactionReference(transfer_id),
             otp_expires_in_minutes: OTP_TTL_MINUTES,
             retry_after_seconds: 120,
           });
@@ -1746,7 +1741,7 @@ router.get('/transfer/history/wire', authenticateToken, async (req, res) => {
 
     const result = rows.map(row => ({
       id: row.id,
-      reference: transferReference(row.id),
+      reference: transactionReference(row.id),
       type: row.transfer_type,     // keeps it consistent
       entry_type: row.entry_type,  // ✅ added
       from_account: row.from_account,
@@ -1840,7 +1835,7 @@ router.get('/transfer/history/:id', authenticateToken, (req, res) => {
     // Format base data
     const baseTransfer = {
       id: t.id,
-      reference: transferReference(t.id),
+      reference: transactionReference(t.id),
       type: t.transfer_type,
       from_account: t.from_account,
       bank_name: t.bank_name,

@@ -9,12 +9,7 @@ const db = require('../db');
 const moment = require('moment');
 const path = require('path');
 const multer = require('multer');
-function transferReference(id) {
-  const numericId = Number(id);
-  return Number.isSafeInteger(numericId) && numericId > 0
-    ? `T${numericId.toString(36).toUpperCase().padStart(11, "0")}`
-    : null;
-}
+const transactionReference = require('../utils/transactionReference');
 const { authenticateToken, checkAdmin } = require('../middleware/authMiddleware');
 const { logActivity } = require('../utils/activityLogger');
 const { sendAtmCardApprovedEmail, sendWelcomeEmail, sendOnboardingRejectedEmail } = require('../utils/mailer');
@@ -1431,7 +1426,7 @@ router.get('/all-transfers', authenticateToken, checkAdmin, (req, res) => {
     // Format amount and fee with currency symbol
     const formattedTransfers = results.map((t) => ({
       id: t.id,
-      reference: transferReference(t.id),
+      reference: transactionReference(t.id),
       user_id: t.user_id,
       full_name: t.full_name,
       email: t.email,
@@ -2238,7 +2233,7 @@ router.get('/users/:id/history/local', authenticateToken, checkAdmin, async (req
 
     const formatted = rows.map(t => ({
       id: t.id,
-      reference: transferReference(t.id),
+      reference: transactionReference(t.id),
       type: t.transfer_type,
       from_account: t.from_account,
       bank_name: t.bank_name,
@@ -2280,7 +2275,7 @@ router.get('/users/:id/history/wire', authenticateToken, checkAdmin, async (req,
 
     const result = rows.map(row => ({
       id: row.id,
-      reference: transferReference(row.id),
+      reference: transactionReference(row.id),
       type: 'wire',
       from_account: row.from_account,
       bank_name: row.bank_name,

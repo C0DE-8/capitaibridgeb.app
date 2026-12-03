@@ -34,7 +34,7 @@
     </header>
 
     <main class="flex-1 flex items-center justify-center px-4 py-12">
-        <div class="max-w-md w-full">
+        <div class="max-w-2xl w-full">
             <div class="bg-white rounded-2xl shadow-xl p-8">
                 <div class="text-center mb-8">
                     <h1 class="text-3xl font-bold text-gray-900 mb-2">Create Account</h1>
@@ -44,18 +44,30 @@
                 <div id="alertMessage" class="hidden mb-6 p-4 rounded-lg"></div>
 
                 <form id="registerForm" class="space-y-5">
-                    <div>
-                        <label for="full_name" class="block text-sm font-medium text-gray-700 mb-2">
-                            Full Name
-                        </label>
-                        <input 
-                            type="text" 
-                            id="full_name" 
-                            name="full_name" 
-                            required
-                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition"
-                            placeholder="John Doe"
-                        >
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="first_name" class="mb-2 block text-sm font-medium text-gray-700">First Name</label>
+                            <input type="text" id="first_name" name="first_name" autocomplete="given-name" required
+                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary"
+                                placeholder="John">
+                        </div>
+                        <div>
+                            <label for="middle_name" class="mb-2 block text-sm font-medium text-gray-700">Middle Name (optional)</label>
+                            <input type="text" id="middle_name" name="middle_name" autocomplete="additional-name"
+                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary"
+                                placeholder="Middle name">
+                        </div>
+                        <div>
+                            <label for="last_name" class="mb-2 block text-sm font-medium text-gray-700">Last Name</label>
+                            <input type="text" id="last_name" name="last_name" autocomplete="family-name" required
+                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary"
+                                placeholder="Doe">
+                        </div>
+                        <div>
+                            <label for="age" class="mb-2 block text-sm font-medium text-gray-700">Age</label>
+                            <input type="number" id="age" name="age" min="18" max="120" required
+                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary">
+                        </div>
                     </div>
 
                     <div>
@@ -68,6 +80,7 @@
                             name="username" 
                             required
                             class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition"
+                            autocomplete="username"
                             placeholder="johndoe"
                         >
                     </div>
@@ -82,9 +95,61 @@
                             name="email" 
                             required
                             class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition"
+                            autocomplete="email"
                             placeholder="john@example.com"
                         >
                     </div>
+
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="work_id" class="mb-2 block text-sm font-medium text-gray-700">Occupation / Work ID</label>
+                            <input type="text" id="work_id" name="work_id" required
+                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary"
+                                placeholder="Occupation or work ID">
+                        </div>
+                        <div>
+                            <label for="id_type" class="mb-2 block text-sm font-medium text-gray-700">Type of ID</label>
+                            <select id="id_type" name="id_type" required
+                                class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary">
+                                <option value="">Select an ID type</option>
+                                <option value="passport">Passport</option>
+                                <option value="driver_license">Driver license</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="phone" class="mb-2 block text-sm font-medium text-gray-700">Phone (optional)</label>
+                            <input type="tel" id="phone" name="phone" autocomplete="tel"
+                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary">
+                        </div>
+                        <div>
+                            <label for="address" class="mb-2 block text-sm font-medium text-gray-700">Address (optional)</label>
+                            <input type="text" id="address" name="address" autocomplete="street-address"
+                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary">
+                        </div>
+                    </div>
+
+                    <fieldset class="space-y-4 rounded-lg border border-gray-200 p-4">
+                        <legend class="px-2 text-sm font-semibold text-gray-800">Identity verification</legend>
+                        <p class="text-sm text-gray-600">Upload clear image files. Each image must be under 5 MB.</p>
+                        <div>
+                            <label for="id_front" class="mb-2 block text-sm font-medium text-gray-700">Front of ID</label>
+                            <input type="file" id="id_front" name="id_front" accept="image/*" required
+                                class="block w-full text-sm text-gray-700">
+                        </div>
+                        <div>
+                            <label for="id_back" class="mb-2 block text-sm font-medium text-gray-700">Back of ID</label>
+                            <input type="file" id="id_back" name="id_back" accept="image/*" required
+                                class="block w-full text-sm text-gray-700">
+                        </div>
+                        <div>
+                            <label for="face_photo" class="mb-2 block text-sm font-medium text-gray-700">Face photo</label>
+                            <input type="file" id="face_photo" name="face_photo" accept="image/*" capture="user" required
+                                class="block w-full text-sm text-gray-700">
+                        </div>
+                    </fieldset>
 
                     <div>
                         <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
@@ -96,6 +161,7 @@
                             name="password" 
                             required
                             minlength="8"
+                            autocomplete="new-password"
                             class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition"
                             placeholder="Minimum 8 characters"
                         >
@@ -111,6 +177,7 @@
                             name="confirm_password" 
                             required
                             minlength="8"
+                            autocomplete="new-password"
                             class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition"
                             placeholder="Re-enter your password"
                         >
@@ -137,43 +204,11 @@
                     </button>
                 </form>
 
-                <form id="otpForm" class="hidden space-y-6">
-                    <div class="text-center mb-4">
-                        <h2 class="text-xl font-bold text-gray-900 mb-2">Verify Your Email</h2>
-                        <p class="text-sm text-gray-600">We've sent a verification code to your email</p>
-                    </div>
-
-                    <div>
-                        <label for="otp" class="block text-sm font-medium text-gray-700 mb-2">
-                            Enter OTP Code
-                        </label>
-                        <input 
-                            type="text" 
-                            id="otp" 
-                            name="otp" 
-                            required
-                            maxlength="6"
-                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition text-center text-2xl tracking-widest"
-                            placeholder="000000"
-                        >
-                    </div>
-
-                    <button 
-                        type="submit" 
-                        id="verifyOtpButton"
-                        class="w-full bg-primary text-white py-3 rounded-lg hover:bg-red-900 transition-colors font-semibold"
-                    >
-                        Verify Email
-                    </button>
-
-                    <button 
-                        type="button" 
-                        id="resendOtpButton"
-                        class="w-full text-primary hover:text-red-900 font-medium text-sm"
-                    >
-                        Resend OTP
-                    </button>
-                </form>
+                <section id="registrationSuccess" class="hidden space-y-4 text-center" aria-live="polite">
+                    <h2 class="text-xl font-bold text-gray-900">Application submitted</h2>
+                    <p class="text-gray-600">Your onboarding application has been submitted. An administrator must approve it before you can sign in.</p>
+                    <a href="login.html" class="inline-block rounded-lg bg-primary px-6 py-3 font-semibold text-white hover:bg-red-900">Continue to sign in</a>
+                </section>
 
                 <div class="mt-6 text-center">
                     <p class="text-sm text-gray-600">
@@ -191,14 +226,12 @@
 
     <script>
         const API_BASE_URL = window.getApiBaseUrl("auth");
-        let userEmail = '';
-
         function showAlert(message, type = 'error') {
             const alertDiv = document.getElementById('alertMessage');
             alertDiv.className = `mb-6 p-4 rounded-lg ${type === 'error' ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-green-50 text-green-800 border border-green-200'}`;
             alertDiv.textContent = message;
             alertDiv.classList.remove('hidden');
-            
+
             setTimeout(() => {
                 alertDiv.classList.add('hidden');
             }, 5000);
@@ -207,86 +240,30 @@
         document.getElementById('registerForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             
-            const full_name = document.getElementById('full_name').value;
-            const username = document.getElementById('username').value;
-            const email = document.getElementById('email').value;
+            const form = e.currentTarget;
             const password = document.getElementById('password').value;
-            const confirm_password = document.getElementById('confirm_password').value;
-            
-            if (password !== confirm_password) {
+            const confirmPassword = document.getElementById('confirm_password').value;
+
+            if (password !== confirmPassword) {
                 showAlert('Passwords do not match');
                 return;
             }
-            
+
             const registerButton = document.getElementById('registerButton');
             registerButton.disabled = true;
             registerButton.textContent = 'Creating account...';
-            
+
             try {
-                const response = await axios.post(`${API_BASE_URL}/register`, {
-                    full_name,
-                    username,
-                    email,
-                    password
-                });
-                
-                userEmail = email;
-                showAlert(response.data.message, 'success');
-                
-                document.getElementById('registerForm').classList.add('hidden');
-                document.getElementById('otpForm').classList.remove('hidden');
+                await axios.post(`${API_BASE_URL}/register`, new FormData(form));
+                form.classList.add('hidden');
+                document.getElementById('registrationSuccess').classList.remove('hidden');
             } catch (error) {
-                showAlert(error.response?.data?.error || 'Registration failed. Please try again.');
+                const message = error.response?.data?.error
+                    || (error.response ? 'Registration failed. Please try again.' : 'Could not reach the registration service. Check your connection and try again.');
+                showAlert(message);
             } finally {
                 registerButton.disabled = false;
                 registerButton.textContent = 'Create Account';
-            }
-        });
-
-        document.getElementById('otpForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const otp = document.getElementById('otp').value;
-            const verifyButton = document.getElementById('verifyOtpButton');
-            
-            verifyButton.disabled = true;
-            verifyButton.textContent = 'Verifying...';
-            
-            try {
-                const response = await axios.post(`${API_BASE_URL}/verify-otp`, {
-                    email: userEmail,
-                    otp
-                });
-                
-                showAlert('Email verified successfully! Redirecting to login...', 'success');
-                
-                setTimeout(() => {
-                    window.location.href = 'login.html';
-                }, 2000);
-            } catch (error) {
-                showAlert(error.response?.data?.error || 'Invalid OTP. Please try again.');
-            } finally {
-                verifyButton.disabled = false;
-                verifyButton.textContent = 'Verify Email';
-            }
-        });
-
-        document.getElementById('resendOtpButton').addEventListener('click', async () => {
-            const resendButton = document.getElementById('resendOtpButton');
-            resendButton.disabled = true;
-            resendButton.textContent = 'Sending...';
-            
-            try {
-                const response = await axios.post(`${API_BASE_URL}/resend-otp`, {
-                    email: userEmail
-                });
-                
-                showAlert(response.data.message, 'success');
-            } catch (error) {
-                showAlert(error.response?.data?.error || 'Failed to resend OTP');
-            } finally {
-                resendButton.disabled = false;
-                resendButton.textContent = 'Resend OTP';
             }
         });
     </script>

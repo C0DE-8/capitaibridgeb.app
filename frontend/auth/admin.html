@@ -161,7 +161,9 @@
                     completeAdminSignIn(response.data);
                 }
             } catch (error) {
-                showAlert(error.response?.data?.error || 'Sign in failed. Check your credentials and try again.');
+                const message = error.response?.data?.error
+                    || (error.response ? 'Sign-in request failed. Please try again.' : 'Unable to reach the sign-in service. Check your connection and try again.');
+                showAlert(message);
             } finally {
                 setLoading(button, spinner, label, false, 'Sign in');
             }
