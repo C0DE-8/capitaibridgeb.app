@@ -42,170 +42,194 @@
                     <p class="text-gray-600">Join thousands of satisfied customers</p>
                 </div>
 
-                <form id="registerForm" class="space-y-5">
-                    <div class="grid gap-5 sm:grid-cols-2">
-                        <div>
-                            <label for="first_name" class="mb-2 block text-sm font-medium text-gray-700">First Name</label>
-                            <input type="text" id="first_name" name="first_name" autocomplete="given-name" required
-                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary"
-                                placeholder="John">
-                        </div>
-                        <div>
-                            <label for="middle_name" class="mb-2 block text-sm font-medium text-gray-700">Middle Name (optional)</label>
-                            <input type="text" id="middle_name" name="middle_name" autocomplete="additional-name"
-                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary"
-                                placeholder="Middle name">
-                        </div>
-                        <div>
-                            <label for="last_name" class="mb-2 block text-sm font-medium text-gray-700">Last Name</label>
-                            <input type="text" id="last_name" name="last_name" autocomplete="family-name" required
-                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary"
-                                placeholder="Doe">
-                        </div>
-                        <div>
-                            <label for="age" class="mb-2 block text-sm font-medium text-gray-700">Age</label>
-                            <input type="number" id="age" name="age" min="18" max="120" required
-                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary">
-                        </div>
-                    </div>
+                <ol id="registrationProgress" class="mb-8 grid grid-cols-3 gap-3" aria-label="Registration steps">
+                    <li data-progress-step="1" class="rounded-xl border border-primary bg-red-50 p-3 text-center text-sm font-semibold text-primary">
+                        <span class="mb-1 block text-xs uppercase tracking-wide">Step 1</span>Personal
+                    </li>
+                    <li data-progress-step="2" class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-center text-sm font-semibold text-gray-500">
+                        <span class="mb-1 block text-xs uppercase tracking-wide">Step 2</span>Account
+                    </li>
+                    <li data-progress-step="3" class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-center text-sm font-semibold text-gray-500">
+                        <span class="mb-1 block text-xs uppercase tracking-wide">Step 3</span>Identity
+                    </li>
+                </ol>
 
+                <form id="registerForm" class="space-y-6" novalidate>
+                    <section data-registration-step="1" class="space-y-5">
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-900">Your personal details</h2>
+                            <p class="mt-1 text-sm text-gray-600">Tell us who you are. You must be at least 18 years old.</p>
+                        </div>
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <div>
+                                <label for="first_name" class="mb-2 block text-sm font-medium text-gray-700">First name</label>
+                                <input type="text" id="first_name" name="first_name" autocomplete="given-name" required
+                                    class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="John">
+                            </div>
+                            <div>
+                                <label for="middle_name" class="mb-2 block text-sm font-medium text-gray-700">Middle name <span class="font-normal text-gray-500">(optional)</span></label>
+                                <input type="text" id="middle_name" name="middle_name" autocomplete="additional-name"
+                                    class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="Middle name">
+                            </div>
+                            <div>
+                                <label for="last_name" class="mb-2 block text-sm font-medium text-gray-700">Last name</label>
+                                <input type="text" id="last_name" name="last_name" autocomplete="family-name" required
+                                    class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="Doe">
+                            </div>
+                            <div>
+                                <label for="age" class="mb-2 block text-sm font-medium text-gray-700">Age</label>
+                                <input type="number" id="age" name="age" min="18" max="120" required
+                                    class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="18 or older">
+                            </div>
+                            <div>
+                                <label for="phone" class="mb-2 block text-sm font-medium text-gray-700">Phone <span class="font-normal text-gray-500">(optional)</span></label>
+                                <input type="tel" id="phone" name="phone" autocomplete="tel"
+                                    class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                            </div>
+                            <div>
+                                <label for="address" class="mb-2 block text-sm font-medium text-gray-700">Address <span class="font-normal text-gray-500">(optional)</span></label>
+                                <input type="text" id="address" name="address" autocomplete="street-address"
+                                    class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                            </div>
+                        </div>
+                    </section>
+
+                    <section data-registration-step="2" class="hidden space-y-5">
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-900">Set up your sign-in</h2>
+                            <p class="mt-1 text-sm text-gray-600">Use an email address you can access to receive your verification code.</p>
+                        </div>
+                        <div>
+                            <label for="username" class="mb-2 block text-sm font-medium text-gray-700">Username</label>
+                            <input type="text" id="username" name="username" autocomplete="username" required
+                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="johndoe">
+                        </div>
+                        <div>
+                            <label for="email" class="mb-2 block text-sm font-medium text-gray-700">Email address</label>
+                            <input type="email" id="email" name="email" autocomplete="email" required
+                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="john@example.com">
+                        </div>
+                        <div>
+                            <label for="password" class="mb-2 block text-sm font-medium text-gray-700">Password</label>
+                            <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password"
+                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="At least 8 characters">
+                        </div>
+                        <div>
+                            <label for="confirm_password" class="mb-2 block text-sm font-medium text-gray-700">Confirm password</label>
+                            <input type="password" id="confirm_password" name="confirm_password" required minlength="8" autocomplete="new-password"
+                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="Enter your password again">
+                        </div>
+                    </section>
+
+                    <section data-registration-step="3" class="hidden space-y-5">
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-900">Identity verification</h2>
+                            <p class="mt-1 text-sm text-gray-600">Add your occupation and clear photos of your ID and face. Choose a saved image or take a photo with your camera. Images must be under 5 MB.</p>
+                        </div>
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <div>
+                                <label for="work_id" class="mb-2 block text-sm font-medium text-gray-700">Occupation / work ID</label>
+                                <input type="text" id="work_id" name="work_id" required
+                                    class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" placeholder="Occupation or work ID">
+                            </div>
+                            <div>
+                                <label for="id_type" class="mb-2 block text-sm font-medium text-gray-700">Type of ID</label>
+                                <select id="id_type" name="id_type" required
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                                    <option value="">Select an ID type</option>
+                                    <option value="passport">Passport</option>
+                                    <option value="driver_license">Driver license</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid gap-4 md:grid-cols-3">
+                            <div class="rounded-xl border border-gray-200 bg-gray-50 p-3">
+                                <p class="mb-3 text-sm font-semibold text-gray-800">Front of ID</p>
+                                <input type="file" id="id_front" name="id_front" accept="image/*" required aria-label="Front of ID image" class="sr-only">
+                                <div id="id_front_preview_wrap" class="mb-3 hidden overflow-hidden rounded-lg border border-gray-200 bg-white">
+                                    <img id="id_front_preview" class="h-36 w-full object-cover" alt="Front of ID preview">
+                                    <p id="id_front_filename" class="truncate px-2 py-1 text-xs text-gray-600"></p>
+                                </div>
+                                <p id="id_front_empty" class="mb-3 flex h-36 items-center justify-center rounded-lg border border-dashed border-gray-300 bg-white px-3 text-center text-xs text-gray-500">Image preview will appear here</p>
+                                <div class="flex gap-2">
+                                    <button type="button" data-image-action="gallery" data-input="id_front" class="flex-1 rounded-lg border border-gray-300 bg-white px-2 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100">Choose image</button>
+                                    <button type="button" data-image-action="camera" data-input="id_front" class="flex-1 rounded-lg bg-gray-800 px-2 py-2 text-xs font-medium text-white hover:bg-gray-700">Use camera</button>
+                                </div>
+                                <button type="button" data-image-action="remove" data-input="id_front" class="mt-2 hidden w-full py-1 text-xs font-medium text-red-700 hover:text-red-900">Remove photo</button>
+                            </div>
+                            <div class="rounded-xl border border-gray-200 bg-gray-50 p-3">
+                                <p class="mb-3 text-sm font-semibold text-gray-800">Back of ID</p>
+                                <input type="file" id="id_back" name="id_back" accept="image/*" required aria-label="Back of ID image" class="sr-only">
+                                <div id="id_back_preview_wrap" class="mb-3 hidden overflow-hidden rounded-lg border border-gray-200 bg-white">
+                                    <img id="id_back_preview" class="h-36 w-full object-cover" alt="Back of ID preview">
+                                    <p id="id_back_filename" class="truncate px-2 py-1 text-xs text-gray-600"></p>
+                                </div>
+                                <p id="id_back_empty" class="mb-3 flex h-36 items-center justify-center rounded-lg border border-dashed border-gray-300 bg-white px-3 text-center text-xs text-gray-500">Image preview will appear here</p>
+                                <div class="flex gap-2">
+                                    <button type="button" data-image-action="gallery" data-input="id_back" class="flex-1 rounded-lg border border-gray-300 bg-white px-2 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100">Choose image</button>
+                                    <button type="button" data-image-action="camera" data-input="id_back" class="flex-1 rounded-lg bg-gray-800 px-2 py-2 text-xs font-medium text-white hover:bg-gray-700">Use camera</button>
+                                </div>
+                                <button type="button" data-image-action="remove" data-input="id_back" class="mt-2 hidden w-full py-1 text-xs font-medium text-red-700 hover:text-red-900">Remove photo</button>
+                            </div>
+                            <div class="rounded-xl border border-gray-200 bg-gray-50 p-3">
+                                <p class="mb-3 text-sm font-semibold text-gray-800">Face photo</p>
+                                <input type="file" id="face_photo" name="face_photo" accept="image/*" required aria-label="Face photo" class="sr-only">
+                                <div id="face_photo_preview_wrap" class="mb-3 hidden overflow-hidden rounded-lg border border-gray-200 bg-white">
+                                    <img id="face_photo_preview" class="h-36 w-full object-cover" alt="Face photo preview">
+                                    <p id="face_photo_filename" class="truncate px-2 py-1 text-xs text-gray-600"></p>
+                                </div>
+                                <p id="face_photo_empty" class="mb-3 flex h-36 items-center justify-center rounded-lg border border-dashed border-gray-300 bg-white px-3 text-center text-xs text-gray-500">Image preview will appear here</p>
+                                <div class="flex gap-2">
+                                    <button type="button" data-image-action="gallery" data-input="face_photo" class="flex-1 rounded-lg border border-gray-300 bg-white px-2 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100">Choose image</button>
+                                    <button type="button" data-image-action="camera" data-input="face_photo" class="flex-1 rounded-lg bg-gray-800 px-2 py-2 text-xs font-medium text-white hover:bg-gray-700">Use camera</button>
+                                </div>
+                                <button type="button" data-image-action="remove" data-input="face_photo" class="mt-2 hidden w-full py-1 text-xs font-medium text-red-700 hover:text-red-900">Remove photo</button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start rounded-lg bg-gray-50 p-4">
+                            <input type="checkbox" id="terms" required class="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary">
+                            <label for="terms" class="ml-3 text-sm text-gray-600">
+                                I agree to the <a href="../policies.html#terms" class="font-medium text-primary hover:text-red-900">Terms of Service</a> and <a href="../policies.html#privacy" class="font-medium text-primary hover:text-red-900">Privacy Policy</a>.
+                            </label>
+                        </div>
+                    </section>
+
+                    <div class="flex items-center justify-between gap-3 border-t border-gray-100 pt-5">
+                        <button type="button" id="previousStepButton" class="hidden rounded-lg border border-gray-300 px-5 py-3 font-semibold text-gray-700 hover:bg-gray-50">Back</button>
+                        <span id="stepSpacer" class="flex-1"></span>
+                        <button type="button" id="nextStepButton" class="rounded-lg bg-primary px-6 py-3 font-semibold text-white transition-colors hover:bg-red-900">Continue</button>
+                        <button type="submit" id="registerButton" class="hidden rounded-lg bg-primary px-6 py-3 font-semibold text-white transition-colors hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-70">Send verification code</button>
+                    </div>
+                </form>
+
+                <form id="verificationForm" class="hidden space-y-5">
+                    <div class="text-center">
+                        <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-primary">Step 4 · Email verification</p>
+                        <h2 class="text-xl font-bold text-gray-900">Verify your email</h2>
+                        <p id="verificationEmailMessage" class="mt-2 text-sm text-gray-600">Enter the verification code sent to your email.</p>
+                    </div>
                     <div>
-                        <label for="username" class="block text-sm font-medium text-gray-700 mb-2">
-                            Username
-                        </label>
-                        <input 
-                            type="text" 
-                            id="username" 
-                            name="username" 
-                            required
-                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition"
-                            autocomplete="username"
-                            placeholder="johndoe"
-                        >
+                        <label for="verificationOtp" class="mb-2 block text-sm font-medium text-gray-700">Email verification code</label>
+                        <input type="text" id="verificationOtp" name="otp" inputmode="numeric" autocomplete="one-time-code"
+                            pattern="[0-9]{6}" maxlength="6" required
+                            class="w-full rounded-lg border border-gray-300 px-4 py-3 text-center text-2xl tracking-[0.4em] outline-none focus:border-primary focus:ring-2 focus:ring-primary"
+                            placeholder="000000">
                     </div>
-
-                    <div>
-                        <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
-                            Email Address
-                        </label>
-                        <input 
-                            type="email" 
-                            id="email" 
-                            name="email" 
-                            required
-                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition"
-                            autocomplete="email"
-                            placeholder="john@example.com"
-                        >
-                    </div>
-
-                    <div class="grid gap-5 sm:grid-cols-2">
-                        <div>
-                            <label for="work_id" class="mb-2 block text-sm font-medium text-gray-700">Occupation / Work ID</label>
-                            <input type="text" id="work_id" name="work_id" required
-                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary"
-                                placeholder="Occupation or work ID">
-                        </div>
-                        <div>
-                            <label for="id_type" class="mb-2 block text-sm font-medium text-gray-700">Type of ID</label>
-                            <select id="id_type" name="id_type" required
-                                class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary">
-                                <option value="">Select an ID type</option>
-                                <option value="passport">Passport</option>
-                                <option value="driver_license">Driver license</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="grid gap-5 sm:grid-cols-2">
-                        <div>
-                            <label for="phone" class="mb-2 block text-sm font-medium text-gray-700">Phone (optional)</label>
-                            <input type="tel" id="phone" name="phone" autocomplete="tel"
-                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary">
-                        </div>
-                        <div>
-                            <label for="address" class="mb-2 block text-sm font-medium text-gray-700">Address (optional)</label>
-                            <input type="text" id="address" name="address" autocomplete="street-address"
-                                class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-transparent focus:ring-2 focus:ring-primary">
-                        </div>
-                    </div>
-
-                    <fieldset class="space-y-4 rounded-lg border border-gray-200 p-4">
-                        <legend class="px-2 text-sm font-semibold text-gray-800">Identity verification</legend>
-                        <p class="text-sm text-gray-600">Upload clear image files. Each image must be under 5 MB.</p>
-                        <div>
-                            <label for="id_front" class="mb-2 block text-sm font-medium text-gray-700">Front of ID</label>
-                            <input type="file" id="id_front" name="id_front" accept="image/*" required
-                                class="block w-full text-sm text-gray-700">
-                        </div>
-                        <div>
-                            <label for="id_back" class="mb-2 block text-sm font-medium text-gray-700">Back of ID</label>
-                            <input type="file" id="id_back" name="id_back" accept="image/*" required
-                                class="block w-full text-sm text-gray-700">
-                        </div>
-                        <div>
-                            <label for="face_photo" class="mb-2 block text-sm font-medium text-gray-700">Face photo</label>
-                            <input type="file" id="face_photo" name="face_photo" accept="image/*" capture="user" required
-                                class="block w-full text-sm text-gray-700">
-                        </div>
-                    </fieldset>
-
-                    <div>
-                        <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
-                            Password
-                        </label>
-                        <input 
-                            type="password" 
-                            id="password" 
-                            name="password" 
-                            required
-                            minlength="8"
-                            autocomplete="new-password"
-                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition"
-                            placeholder="Minimum 8 characters"
-                        >
-                    </div>
-
-                    <div>
-                        <label for="confirm_password" class="block text-sm font-medium text-gray-700 mb-2">
-                            Confirm Password
-                        </label>
-                        <input 
-                            type="password" 
-                            id="confirm_password" 
-                            name="confirm_password" 
-                            required
-                            minlength="8"
-                            autocomplete="new-password"
-                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition"
-                            placeholder="Re-enter your password"
-                        >
-                    </div>
-
-                    <div class="flex items-start">
-                        <input 
-                            type="checkbox" 
-                            id="terms" 
-                            required
-                            class="w-4 h-4 mt-1 text-primary border-gray-300 rounded focus:ring-primary"
-                        >
-                        <label for="terms" class="ml-2 text-sm text-gray-600">
-                            I agree to the <a href="../policies.html#terms" class="text-primary hover:text-red-900 font-medium">Terms of Service</a> and <a href="../policies.html#privacy" class="text-primary hover:text-red-900 font-medium">Privacy Policy</a>
-                        </label>
-                    </div>
-
-                    <button 
-                        type="submit" 
-                        id="registerButton"
-                        class="w-full bg-primary text-white py-3 rounded-lg hover:bg-red-900 transition-colors font-semibold"
-                    >
-                        Create Account
+                    <button id="verifyOtpButton" type="submit"
+                        class="w-full rounded-lg bg-primary py-3 font-semibold text-white transition-colors hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-70">
+                        Verify email
+                    </button>
+                    <button id="resendOtpButton" type="button"
+                        class="w-full py-2 text-sm font-medium text-primary hover:text-red-900 disabled:cursor-not-allowed disabled:opacity-70">
+                        Resend code
                     </button>
                 </form>
 
                 <section id="registrationSuccess" class="hidden space-y-4 text-center" aria-live="polite">
                     <h2 class="text-xl font-bold text-gray-900">Application submitted</h2>
-                    <p class="text-gray-600">Your onboarding application has been submitted. An administrator must approve it before you can sign in.</p>
+                    <p id="registrationSuccessMessage" class="text-gray-600">Your email is verified. An administrator must approve your application before you can sign in.</p>
                     <a href="login.html" class="inline-block rounded-lg bg-primary px-6 py-3 font-semibold text-white hover:bg-red-900">Continue to sign in</a>
                 </section>
 
@@ -225,14 +249,135 @@
 
     <script>
         const API_BASE_URL = window.getApiBaseUrl("auth");
+        let registrationEmail = '';
+        let currentStep = 1;
+        const registrationSteps = [...document.querySelectorAll('[data-registration-step]')];
+
+        function updateRegistrationStep(step) {
+            currentStep = step;
+            registrationSteps.forEach((section) => {
+                section.classList.toggle('hidden', Number(section.dataset.registrationStep) !== step);
+            });
+            document.querySelectorAll('[data-progress-step]').forEach((item) => {
+                const active = Number(item.dataset.progressStep) === step;
+                item.className = active
+                    ? 'rounded-xl border border-primary bg-red-50 p-3 text-center text-sm font-semibold text-primary'
+                    : 'rounded-xl border border-gray-200 bg-gray-50 p-3 text-center text-sm font-semibold text-gray-500';
+                if (Number(item.dataset.progressStep) < step) {
+                    item.className = 'rounded-xl border border-green-200 bg-green-50 p-3 text-center text-sm font-semibold text-green-700';
+                }
+            });
+            document.getElementById('previousStepButton').classList.toggle('hidden', step === 1);
+            document.getElementById('nextStepButton').classList.toggle('hidden', step === 3);
+            document.getElementById('registerButton').classList.toggle('hidden', step !== 3);
+        }
+
+        function validateCurrentStep() {
+            const section = registrationSteps.find((item) => Number(item.dataset.registrationStep) === currentStep);
+            const invalidField = [...section.querySelectorAll('input, select, textarea')].find((field) => !field.checkValidity());
+            if (invalidField) {
+                if (invalidField.type === 'file') {
+                    const photoName = {
+                        id_front: 'the front of your ID',
+                        id_back: 'the back of your ID',
+                        face_photo: 'your face photo'
+                    }[invalidField.id] || 'the required image';
+                    showAlert(`Please add a photo for ${photoName}.`);
+                    section.querySelector(`[data-image-action="gallery"][data-input="${invalidField.id}"]`)?.focus();
+                    return false;
+                }
+                invalidField.reportValidity();
+                return false;
+            }
+
+            if (currentStep === 2 && document.getElementById('password').value !== document.getElementById('confirm_password').value) {
+                showAlert('Passwords do not match.');
+                document.getElementById('confirm_password').focus();
+                return false;
+            }
+            return true;
+        }
+
         function showAlert(message, type = 'error') {
             window.showToast(message, type);
         }
 
+        function showVerificationForm(email) {
+            registrationEmail = email;
+            document.getElementById('registerForm').classList.add('hidden');
+            document.getElementById('verificationEmailMessage').textContent = `Enter the verification code sent to ${email}.`;
+            document.getElementById('verificationForm').classList.remove('hidden');
+            document.getElementById('verificationOtp').focus();
+        }
+
+        document.getElementById('nextStepButton').addEventListener('click', () => {
+            if (validateCurrentStep()) updateRegistrationStep(currentStep + 1);
+        });
+
+        document.getElementById('previousStepButton').addEventListener('click', () => {
+            updateRegistrationStep(currentStep - 1);
+        });
+
+        document.querySelectorAll('[data-image-action]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const input = document.getElementById(button.dataset.input);
+                const action = button.dataset.imageAction;
+
+                if (action === 'remove') {
+                    input.value = '';
+                    const preview = document.getElementById(`${input.id}_preview`);
+                    if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+                    preview.removeAttribute('src');
+                    delete preview.dataset.objectUrl;
+                    document.getElementById(`${input.id}_preview_wrap`).classList.add('hidden');
+                    document.getElementById(`${input.id}_empty`).classList.remove('hidden');
+                    document.querySelector(`[data-image-action="remove"][data-input="${input.id}"]`).classList.add('hidden');
+                    return;
+                }
+
+                if (action === 'camera') input.setAttribute('capture', input.id === 'face_photo' ? 'user' : 'environment');
+                else input.removeAttribute('capture');
+                input.click();
+            });
+        });
+
+        ['id_front', 'id_back', 'face_photo'].forEach((id) => {
+            const input = document.getElementById(id);
+            input.addEventListener('change', () => {
+                const file = input.files?.[0];
+                if (!file) return;
+                if (!file.type.startsWith('image/')) {
+                    input.value = '';
+                    showAlert('Choose an image file for this photo.');
+                    return;
+                }
+                if (file.size > 5 * 1024 * 1024) {
+                    input.value = '';
+                    showAlert('Each image must be smaller than 5 MB.');
+                    return;
+                }
+                const preview = document.getElementById(`${id}_preview`);
+                if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+                preview.dataset.objectUrl = URL.createObjectURL(file);
+                preview.src = preview.dataset.objectUrl;
+                document.getElementById(`${id}_filename`).textContent = file.name;
+                document.getElementById(`${id}_preview_wrap`).classList.remove('hidden');
+                document.getElementById(`${id}_empty`).classList.add('hidden');
+                document.querySelector(`[data-image-action="remove"][data-input="${id}"]`).classList.remove('hidden');
+            });
+        });
+
         document.getElementById('registerForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+            if (!validateCurrentStep()) return;
+
             const form = e.currentTarget;
+            if (currentStep < 3) {
+                updateRegistrationStep(currentStep + 1);
+                return;
+            }
+
+            const email = document.getElementById('email').value.trim();
             const password = document.getElementById('password').value;
             const confirmPassword = document.getElementById('confirm_password').value;
 
@@ -244,20 +389,73 @@
             const registerButton = document.getElementById('registerButton');
             registerButton.disabled = true;
             registerButton.textContent = 'Creating account...';
+            registrationEmail = email;
 
             try {
-                await axios.post(`${API_BASE_URL}/register`, new FormData(form));
-                form.classList.add('hidden');
-                document.getElementById('registrationSuccess').classList.remove('hidden');
+                const response = await axios.post(`${API_BASE_URL}/register`, new FormData(form));
+                showVerificationForm(email);
+                document.getElementById('registrationProgress').classList.add('hidden');
+                showAlert(response.data.message || 'Check your email for the verification code.', 'success');
             } catch (error) {
                 const message = error.response?.data?.error
                     || (error.response ? 'Registration failed. Please try again.' : 'Could not reach the registration service. Check your connection and try again.');
+                if (error.response?.data?.registration_created) {
+                    showVerificationForm(email);
+                    document.getElementById('registrationProgress').classList.add('hidden');
+                }
                 showAlert(message);
             } finally {
                 registerButton.disabled = false;
                 registerButton.textContent = 'Create Account';
             }
         });
+
+        document.getElementById('verificationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const verifyButton = document.getElementById('verifyOtpButton');
+            verifyButton.disabled = true;
+            verifyButton.textContent = 'Verifying...';
+
+            try {
+                const response = await axios.post(`${API_BASE_URL}/verify-otp`, {
+                    email: registrationEmail,
+                    otp: document.getElementById('verificationOtp').value.trim()
+                });
+                document.getElementById('verificationForm').classList.add('hidden');
+                document.getElementById('registerForm').classList.add('hidden');
+                document.getElementById('registrationProgress').classList.add('hidden');
+                document.getElementById('registrationSuccessMessage').textContent = response.data.message;
+                document.getElementById('registrationSuccess').classList.remove('hidden');
+                showAlert('Email verified successfully.', 'success');
+            } catch (error) {
+                const message = error.response?.data?.error
+                    || (error.response ? 'Verification failed. Please try again.' : 'Could not reach the verification service. Check your connection and try again.');
+                showAlert(message);
+            } finally {
+                verifyButton.disabled = false;
+                verifyButton.textContent = 'Verify email';
+            }
+        });
+
+        document.getElementById('resendOtpButton').addEventListener('click', async (event) => {
+            const resendButton = event.currentTarget;
+            resendButton.disabled = true;
+            resendButton.textContent = 'Sending...';
+
+            try {
+                const response = await axios.post(`${API_BASE_URL}/resend-otp`, { email: registrationEmail });
+                showAlert(response.data.message || 'A new verification code was sent.', 'success');
+            } catch (error) {
+                const message = error.response?.data?.error
+                    || (error.response ? 'Could not resend the verification code.' : 'Could not reach the verification service. Check your connection and try again.');
+                showAlert(message);
+            } finally {
+                resendButton.disabled = false;
+                resendButton.textContent = 'Resend code';
+            }
+        });
+
+        updateRegistrationStep(1);
     </script>
 </body>
 </html>

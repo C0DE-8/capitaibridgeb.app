@@ -918,7 +918,8 @@ router.get('/onboarding', authenticateToken, checkAdmin, async (req, res) => {
           u.full_name,
           u.email,
           u.account_number,
-          u.acct_status
+          u.acct_status,
+          u.email_verified
         FROM user_onboarding o
         JOIN users u ON u.id = o.user_id
         ${where}
@@ -984,7 +985,7 @@ router.post('/onboarding/:id/approve', authenticateToken, checkAdmin, async (req
 
     const [rows] = await conn.query(
       `
-        SELECT o.id, o.user_id, o.status, u.email, u.full_name, u.account_number
+        SELECT o.id, o.user_id, o.status, u.email, u.full_name, u.account_number, u.email_verified
         FROM user_onboarding o
         JOIN users u ON u.id = o.user_id
         WHERE o.id = ?
@@ -999,9 +1000,13 @@ router.post('/onboarding/:id/approve', authenticateToken, checkAdmin, async (req
     }
 
     const application = rows[0];
-    if (application.status === 'approved') {
+    if (application.status !== 'pending') {
       await conn.rollback();
-      return res.status(400).json({ error: 'This onboarding application is already approved' });
+      return res.status(400).json({ error: 'Only pending onboarding applications can be approved' });
+    }
+    if (Number(application.email_verified) !== 1) {
+      await conn.rollback();
+      return res.status(400).json({ error: 'Applicant must verify their email before approval' });
     }
 
     const accountNumber = application.account_number || generateAccountNumber();

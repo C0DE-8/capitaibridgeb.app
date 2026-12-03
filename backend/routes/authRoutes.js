@@ -157,23 +157,39 @@ router.post(
                   return rollback(500, { error: 'Failed to save onboarding details' });
                 }
 
-                connection.commit(async (commitErr) => {
-                  if (commitErr) {
-                    logAuthDatabaseError('POST /api/auth/register commit', commitErr);
-                    return rollback(500, { error: 'Database error' });
-                  }
+                const otp = generateOTP();
+                const otpExpiresAt = new Date(Date.now() + (parseInt(process.env.OTP_EXPIRY_MINUTES) || 10) * 60000);
+                connection.query(
+                  'INSERT INTO otps (user_id, otp_code, otp_expires_at) VALUES (?, ?, ?)',
+                  [userId, otp, otpExpiresAt],
+                  (otpErr) => {
+                    if (otpErr) {
+                      logAuthDatabaseError('POST /api/auth/register OTP insert', otpErr);
+                      return rollback(500, { error: 'Failed to create email verification code' });
+                    }
 
-                  connection.release();
-                  try {
-                    await sendOnboardingSubmittedEmail(email, computedFullName);
-                  } catch (emailError) {
-                    console.warn('⚠️ Onboarding submitted email failed:', emailError?.message || emailError);
-                  }
+                    connection.commit(async (commitErr) => {
+                      if (commitErr) {
+                        logAuthDatabaseError('POST /api/auth/register commit', commitErr);
+                        return rollback(500, { error: 'Database error' });
+                      }
 
-                  return res.status(201).json({
-                    message: 'Registration submitted. An admin must approve your onboarding before account numbers are issued.'
+                      connection.release();
+                      try {
+                        await sendOTPEmail(email, computedFullName, otp);
+                      } catch (emailError) {
+                        console.error('Registration OTP email failed:', emailError?.message || emailError);
+                        return res.status(503).json({
+                          error: 'Your application was saved, but the verification email could not be sent. Use Resend code to try again.',
+                          registration_created: true
+                        });
+                      }
+
+                      return res.status(201).json({
+                        message: 'We sent a verification code to your email. Verify it to submit your application for admin review.'
+                      });
+                    });
                   });
-                });
               }
             );
           }
@@ -186,54 +202,90 @@ router.post(
   }
 );
 
-// Verify OTP
-router.post('/verify-otp', (req, res) => {
+// Verify registration email OTP. Onboarding remains pending until admin approval.
+router.post('/verify-otp', async (req, res) => {
   const { email, otp } = req.body;
 
   if (!email || !otp) {
     return res.status(400).json({ error: 'Email and OTP are required' });
   }
 
-  // Get user ID by email
-  db.query('SELECT id, email_verified, full_name, account_number FROM users WHERE email = ?', [email], (err, users) => {
-    if (err) return res.status(500).json({ error: 'DB Error' });
-    if (users.length === 0) return res.status(404).json({ error: 'User not found' });
+  let connection;
+  let user;
 
-    const user = users[0];
-    if (user.email_verified) {
-      return res.status(400).json({ error: 'Email already verified' });
+  try {
+    connection = await db.promise().getConnection();
+    await connection.beginTransaction();
+
+    const [users] = await connection.query(
+      'SELECT id, email_verified, full_name, account_number, acct_status FROM users WHERE email = ? LIMIT 1 FOR UPDATE',
+      [email]
+    );
+    if (!users.length) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'User not found' });
     }
 
-    // Get matching OTP
-    db.query(
-      'SELECT * FROM otps WHERE user_id = ? AND otp_code = ? AND otp_expires_at > NOW()',
-      [user.id, otp],
-      (err2, otps) => {
-        if (err2) return res.status(500).json({ error: 'OTP check error' });
-        if (otps.length === 0) return res.status(400).json({ error: 'Invalid or expired OTP' });
+    user = users[0];
+    if (Number(user.email_verified) === 1) {
+      await connection.rollback();
+      return res.status(400).json({ error: 'Email is already verified' });
+    }
 
-        // ✅ Update email_verified and cleanup
-        db.query('UPDATE users SET email_verified = 1 WHERE id = ?', [user.id], (err3) => {
-          if (err3) return res.status(500).json({ error: 'Verification failed' });
-
-          db.query('DELETE FROM otps WHERE user_id = ?', [user.id], async (err4) => {
-            if (err4) console.warn('OTP cleanup failed (non-blocking)');
-
-            // ✅ Send Welcome Email AFTER OTP is verified
-            try {
-              await sendWelcomeEmail(email, user.full_name, user.account_number);
-              res.json({ message: 'Email verified and welcome email sent' });
-            } catch (emailErr) {
-              console.error('❌ Failed to send welcome email:', emailErr);
-              res.status(200).json({
-                message: 'Email verified, but welcome email failed to send',
-                email_verified: true
-              });
-            }
-          });
-        });
-      }
+    const [otps] = await connection.query(
+      'SELECT id FROM otps WHERE user_id = ? AND otp_code = ? AND otp_expires_at > NOW() ORDER BY id DESC LIMIT 1',
+      [user.id, otp]
     );
+    if (!otps.length) {
+      await connection.rollback();
+      return res.status(400).json({ error: 'Invalid or expired verification code' });
+    }
+
+    await connection.query('UPDATE users SET email_verified = 1 WHERE id = ?', [user.id]);
+    await connection.query('DELETE FROM otps WHERE user_id = ?', [user.id]);
+    await connection.commit();
+  } catch (error) {
+    if (connection) {
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        console.error('Registration OTP rollback failed:', rollbackError?.message || rollbackError);
+      }
+    }
+    logAuthDatabaseError('POST /api/auth/verify-otp', error);
+    return res.status(500).json({ error: 'Could not verify email. Please try again.' });
+  } finally {
+    connection?.release();
+  }
+
+  if (user.acct_status === 'pending') {
+    try {
+      await sendOnboardingSubmittedEmail(email, user.full_name);
+    } catch (emailError) {
+      console.warn('Onboarding submitted email failed:', emailError?.message || emailError);
+    }
+
+    return res.json({
+      message: 'Email verified. Your application is now waiting for admin approval. You can sign in after it is approved.',
+      email_verified: true,
+      onboarding_pending: true,
+      login_available: false
+    });
+  }
+
+  if (user.acct_status === 'active' && user.account_number) {
+    try {
+      await sendWelcomeEmail(email, user.full_name, user.account_number);
+    } catch (emailError) {
+      console.warn('Welcome email failed after verification:', emailError?.message || emailError);
+    }
+  }
+
+  return res.json({
+    message: 'Email verified. Sign in to continue.',
+    email_verified: true,
+    onboarding_pending: false,
+    login_available: user.acct_status === 'active'
   });
 });
 
@@ -259,22 +311,31 @@ router.post('/resend-otp', (req, res) => {
     const newExpiry = new Date(Date.now() + (parseInt(process.env.OTP_EXPIRY_MINUTES) || 10) * 60000);
 
     // Step 2: Update or insert OTP
-    db.query(
-      'INSERT INTO otps (user_id, otp_code, otp_expires_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE otp_code = VALUES(otp_code), otp_expires_at = VALUES(otp_expires_at)',
-      [user.id, newOtp, newExpiry],
-      async (err2) => {
-        if (err2) return res.status(500).json({ error: 'Failed to save new OTP' });
-
-        // Step 3: Send OTP email
-        try {
-          await sendOTPEmail(email, user.full_name, newOtp);
-          res.json({ message: 'A new OTP has been sent to your email' });
-        } catch (emailError) {
-          console.error('❌ Failed to send OTP email:', emailError);
-          res.status(500).json({ error: 'Failed to send OTP email' });
-        }
+    db.query('DELETE FROM otps WHERE user_id = ?', [user.id], (deleteErr) => {
+      if (deleteErr) {
+        logAuthDatabaseError('POST /api/auth/resend-otp cleanup', deleteErr);
+        return res.status(500).json({ error: 'Failed to prepare a new verification code' });
       }
-    );
+
+      db.query(
+        'INSERT INTO otps (user_id, otp_code, otp_expires_at) VALUES (?, ?, ?)',
+        [user.id, newOtp, newExpiry],
+        async (err2) => {
+          if (err2) {
+            logAuthDatabaseError('POST /api/auth/resend-otp insert', err2);
+            return res.status(500).json({ error: 'Failed to save new verification code' });
+          }
+
+          try {
+            await sendOTPEmail(email, user.full_name, newOtp);
+            return res.json({ message: 'A new verification code has been sent to your email' });
+          } catch (emailError) {
+            console.error('Registration OTP resend email failed:', emailError?.message || emailError);
+            return res.status(500).json({ error: 'Failed to send verification email. Please try again.' });
+          }
+        }
+      );
+    });
   });
 });
 

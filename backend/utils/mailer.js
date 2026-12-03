@@ -100,6 +100,7 @@ const getClientDetails = (req = {}) => {
 /* -------------------- SEND OTP EMAIL -------------------- */
 const sendOTPEmail = async (to, fullName, otp) => {
   const bankName = await getBankName();
+  const expiryMinutes = Number.parseInt(process.env.OTP_EXPIRY_MINUTES, 10) || 10;
 
   const mailOptions = {
     from: `"${bankName}" <${process.env.EMAIL_USER}>`,
@@ -117,7 +118,7 @@ const sendOTPEmail = async (to, fullName, otp) => {
           <div style="text-align:center;margin:30px 0;">
             <span style="font-size:32px;font-weight:bold;color:#003366;letter-spacing:5px;">${otp}</span>
           </div>
-          <p>This code expires in <strong>${process.env.OTP_EXPIRY_MINUTES} minutes</strong>.</p>
+          <p>This code expires in <strong>${expiryMinutes} minutes</strong>.</p>
         </div>
       </div>
     `
