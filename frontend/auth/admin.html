@@ -8,6 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <script src="../api.js"></script>
+    <script src="../js/toast.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -46,8 +47,6 @@
                     <h1 id="admin-title" class="text-3xl font-bold text-slate-900">Admin sign in</h1>
                     <p class="mt-2 text-slate-600">Sign in with an authorized administrator account.</p>
                 </div>
-
-                <div id="alertMessage" class="mb-5 hidden rounded-lg border p-4" role="alert" aria-live="polite"></div>
 
                 <form id="loginForm" class="space-y-5">
                     <div>
@@ -104,16 +103,12 @@
 
     <script>
         const API_BASE_URL = window.getApiBaseUrl('auth');
-        const alertMessage = document.getElementById('alertMessage');
         const loginForm = document.getElementById('loginForm');
         const otpForm = document.getElementById('otpForm');
         let adminEmail = '';
 
         function showAlert(message, type = 'error') {
-            alertMessage.className = `mb-5 rounded-lg border p-4 ${type === 'error'
-                ? 'border-red-200 bg-red-50 text-red-800'
-                : 'border-green-200 bg-green-50 text-green-800'}`;
-            alertMessage.textContent = message;
+            window.showToast(message, type);
         }
 
         function setLoading(button, spinner, label, loading, text) {
@@ -194,7 +189,6 @@
             otpForm.classList.add('hidden');
             loginForm.classList.remove('hidden');
             document.getElementById('otp').value = '';
-            alertMessage.classList.add('hidden');
             document.getElementById('password').focus();
         });
     </script>
