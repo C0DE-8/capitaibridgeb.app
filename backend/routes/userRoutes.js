@@ -557,9 +557,6 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
 
               if (userBalance < total) return res.status(400).json({ error: "Insufficient balance" });
 
-              // Decide final workflow statuses
-              const statusIfNoOtp = adminConfirmEnabled ? "pending_admin" : "completed";
-
               // ✅ CASE 1: OTP OFF => deduct immediately + insert transfer
               if (!otpEnabled) {
                 const newBalance = (userBalance - total).toFixed(2);
@@ -575,7 +572,7 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
                         (user_id, transfer_type, from_account, bank_name, account_name, account_number, reason,
                          amount, fee, total_amount, status, otp_status, otp_verified_at, confirmed_at)
                        VALUES
-                        (?, 'local', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'verified', NOW(), ${statusIfNoOtp === "completed" ? "NOW()" : "NULL"})`,
+                        (?, 'local', ?, ?, ?, ?, ?, ?, ?, ?, 'completed', 'verified', NOW(), NOW())`,
                       [
                         userId,
                         fromAccount,
@@ -586,7 +583,6 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
                         amt,
                         fee,
                         total,
-                        statusIfNoOtp,
                       ],
                       async (iErr, result) => {
                         if (iErr) return res.status(500).json({ error: "Transfer initiation failed", details: String(iErr) });
@@ -597,20 +593,17 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
                           await logActivity?.(
                             userId,
                             "local_transfer_no_otp",
-                            `Local transfer ${statusIfNoOtp}. Deducted ${currency}${total.toFixed(
+                            `Local transfer completed. Deducted ${currency}${total.toFixed(
                               2
                             )} to ${account_name} (${account_number}) [${bank_name}] fee ${currency}${fee.toFixed(2)}`
                           );
                         } catch (_) {}
 
                         return res.json({
-                          message:
-                            statusIfNoOtp === "completed"
-                              ? "Transfer completed (OTP + admin confirmation disabled)."
-                              : "Transfer initiated. Awaiting admin confirmation.",
+                          message: "Transfer completed.",
                           transfer_id: transferId,
                         transfer_reference: transactionReference(transferId),
-                          status: statusIfNoOtp,
+                          status: "completed",
                           otp_enabled: false,
                           admin_confirm_enabled: adminConfirmEnabled,
                         });
@@ -622,11 +615,8 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
                 return;
               }
 
-              // ✅ CASE 2: OTP ON => create transfer + pending_otp
-              // status depends on admin-confirm toggle:
-              // - if admin confirm ON => pending_admin (still needs OTP verified + admin confirm)
-              // - if admin confirm OFF => processing (OTP verify should finalize to completed)
-              const initialStatus = adminConfirmEnabled ? "pending_admin" : "processing";
+              // ✅ CASE 2: OTP ON => create transfer as processing until verification completes
+              const initialStatus = "processing";
 
               db.query(
                 `INSERT INTO transfers
@@ -686,8 +676,7 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
                         otp_status: "pending_otp",
                         otp_enabled: true,
                         admin_confirm_enabled: adminConfirmEnabled,
-                        next_status_after_otp:
-                          adminConfirmEnabled ? "pending_admin" : "completed",
+                        next_status_after_otp: "completed",
                         current_status: initialStatus,
                       });
                     }
@@ -775,7 +764,8 @@ router.post("/transfer/local/verify", authenticateToken, (req, res) => {
         // 2) update transfer otp_status
         db.query(
           `UPDATE transfers
-           SET otp_status = 'verified', otp_verified_at = NOW()
+           SET status = 'completed', otp_status = 'verified',
+               otp_verified_at = NOW(), confirmed_at = NOW()
            WHERE id = ? AND user_id = ?`,
           [transfer_id, userId],
           (e2) => {
@@ -785,10 +775,10 @@ router.post("/transfer/local/verify", authenticateToken, (req, res) => {
             db.query(`DELETE FROM transfer_otps WHERE transfer_id = ?`, [transfer_id]);
 
             return res.json({
-              message: `OTP verified. Transfer confirmed. Total ${currency}${total.toFixed(2)} deducted.`,
+              message: `Transfer completed. Total ${currency}${total.toFixed(2)} deducted.`,
               transfer_id,
               transfer_reference: transactionReference(transfer_id),
-              status: r.status,        // stays whatever your DB expects (processing, etc.)
+              status: "completed",
               otp_status: "verified",
             });
           }
@@ -1313,9 +1303,8 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
 
                     if (userBalance < total) return res.status(400).json({ error: "Insufficient balance" });
 
-                    // ✅ Decide statuses based on adminConfirmEnabled
-                    const statusIfNoOtp = adminConfirmEnabled ? "pending_admin" : "completed";
-                    const statusIfOtpOn = adminConfirmEnabled ? "pending_admin" : "processing";
+                    // ✅ Keep the transfer processing until OTP verification completes.
+                    const statusIfOtpOn = "processing";
 
                     // ✅ CASE 1: OTP OFF => deduct immediately + create transfer
                     if (!otpEnabled) {
@@ -1337,9 +1326,7 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
                                bank_country, routine_number, reason, imf_code, cot_code, tax_code,
                                amount, fee, total_amount, status, otp_status, otp_verified_at, confirmed_at)
                              VALUES
-                              (?, 'wire', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'verified', NOW(), ${
-                                statusIfNoOtp === "completed" ? "NOW()" : "NULL"
-                              })`,
+                              (?, 'wire', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', 'verified', NOW(), NOW())`,
                             [
                               userId,
                               fromAccount,
@@ -1355,7 +1342,6 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
                               amt,
                               fee,
                               total,
-                              statusIfNoOtp,
                             ],
                             async (iErr, result) => {
                               if (iErr)
@@ -1370,7 +1356,7 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
                                 await logActivity?.(
                                   userId,
                                   "wire_transfer_no_otp",
-                                  `Wire transfer ${statusIfNoOtp}. Deducted ${currency}${total.toFixed(
+                                  `Wire transfer completed. Deducted ${currency}${total.toFixed(
                                     2
                                   )} to ${account_name} (${account_number}) [${bank_name}] fee ${currency}${fee.toFixed(
                                     2
@@ -1380,13 +1366,10 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
 
                               return res.json({
                                 ok: true,
-                                message:
-                                  statusIfNoOtp === "completed"
-                                    ? "Wire transfer completed (OTP + admin confirmation disabled)."
-                                    : "Wire transfer initiated. Awaiting admin confirmation.",
+                                message: "Wire transfer completed.",
                                 transfer_id: transferId,
                         transfer_reference: transactionReference(transferId),
-                                status: statusIfNoOtp,
+                                status: "completed",
                                 otp_enabled: false,
                                 admin_confirm_enabled: adminConfirmEnabled,
                                 codes_required: { imf: require_imf, cot: require_cot, tax: require_tax },
@@ -1484,7 +1467,7 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
                               otp_enabled: true,
                               admin_confirm_enabled: adminConfirmEnabled,
                               current_status: statusIfOtpOn,
-                              next_status_after_otp: adminConfirmEnabled ? "pending_admin" : "completed",
+                              next_status_after_otp: "completed",
                               codes_required: { imf: require_imf, cot: require_cot, tax: require_tax },
                             });
                           }
@@ -1588,7 +1571,8 @@ router.post("/transfer/wire/verify", authenticateToken, (req, res) => {
 
         db.query(
           `UPDATE transfers
-           SET otp_status = 'verified', otp_verified_at = NOW()
+           SET status = 'completed', otp_status = 'verified',
+               otp_verified_at = NOW(), confirmed_at = NOW()
            WHERE id = ? AND user_id = ? AND transfer_type = 'wire'`,
           [transfer_id, userId],
           async (e2) => {
@@ -1606,10 +1590,10 @@ router.post("/transfer/wire/verify", authenticateToken, (req, res) => {
 
             return res.json({
               ok: true,
-              message: `OTP verified. Wire transfer confirmed. Total ${currency}${total.toFixed(2)} deducted.`,
+              message: `Wire transfer completed. Total ${currency}${total.toFixed(2)} deducted.`,
               transfer_id,
               transfer_reference: transactionReference(transfer_id),
-              status: r.status, // stays whatever your DB uses (processing)
+              status: "completed",
               otp_status: "verified",
             });
           }
