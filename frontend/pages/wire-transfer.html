@@ -437,33 +437,28 @@
 
   <!-- ✅ MESSAGE MODAL (MODULE) -->
   <div id="messageModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[120] flex items-center justify-center p-4">
-    <div class="glass rounded-2xl shadow-2xl max-w-md w-full p-6 md:p-8 pop-in">
-      <div class="flex items-start justify-between gap-3 mb-4">
-        <div class="flex items-center gap-3">
-          <div id="mmIconWrap" class="w-10 h-10 rounded-full flex items-center justify-center bg-red-50 border border-red-200">
-            <svg id="mmIcon" class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"></svg>
-          </div>
-          <div>
-            <h3 id="mmTitle" class="text-lg font-bold text-gray-900">Error</h3>
-            <p id="mmSubtitle" class="text-xs text-gray-500">Please review and try again.</p>
-          </div>
-        </div>
-        <button id="closeMessageModal" class="text-gray-400 hover:text-gray-600 transition-colors" aria-label="Close">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
+    <div role="dialog" aria-modal="true" aria-labelledby="mmTitle" class="relative bg-white rounded-3xl shadow-2xl max-w-xl w-full p-6 sm:p-9 pop-in text-center">
+      <button id="closeMessageModal" aria-label="Close" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+      <div id="mmIconWrap" class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-red-50 border border-red-100">
+        <svg id="mmIcon" class="h-10 w-10 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"></svg>
       </div>
-
-      <div class="bg-white/60 border border-white/70 rounded-xl p-4">
+      <h3 id="mmTitle" class="text-2xl sm:text-3xl font-bold text-gray-900">Error</h3>
+      <p id="mmSubtitle" class="mt-2 text-base text-gray-500">Please review and try again.</p>
+      <div id="mmMessagePanel" class="mt-6 flex items-center gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-left">
+        <span id="mmMessageIconWrap" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-700">
+          <svg id="mmMessageIcon" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"></svg>
+        </span>
         <p id="mmMessage" class="text-sm text-gray-800 leading-relaxed">—</p>
       </div>
-
-      <div class="mt-5 flex gap-3">
-        <button id="mmPrimaryBtn" class="flex-1 bg-primary text-white py-3 rounded-lg hover:bg-red-900 transition-colors font-medium shadow-lg">
+      <div class="mt-6 flex flex-col sm:flex-row gap-3">
+        <button id="mmPrimaryBtn" class="flex-1 bg-primary text-white py-3.5 rounded-xl hover:bg-red-900 transition-colors font-semibold shadow-lg">
           Okay
         </button>
-        <button id="mmSecondaryBtn" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-lg hover:bg-gray-200 transition-colors font-medium hidden">
+        <button id="mmSecondaryBtn" class="flex-1 bg-white border border-gray-300 text-gray-700 py-3.5 rounded-xl hover:bg-gray-50 transition-colors font-semibold hidden">
           Secondary
         </button>
       </div>
@@ -777,6 +772,9 @@
     const mmSecondaryBtn = document.getElementById("mmSecondaryBtn");
     const mmIconWrap = document.getElementById("mmIconWrap");
     const mmIcon = document.getElementById("mmIcon");
+    const mmMessagePanel = document.getElementById("mmMessagePanel");
+    const mmMessageIconWrap = document.getElementById("mmMessageIconWrap");
+    const mmMessageIcon = document.getElementById("mmMessageIcon");
     const closeMessageModalBtn = document.getElementById("closeMessageModal");
 
     function openMessageModal({
@@ -794,17 +792,26 @@
       mmMessage.textContent = String(message || "").trim() || "Something went wrong.";
 
       if (type === "success") {
-        mmIconWrap.className = "w-10 h-10 rounded-full flex items-center justify-center bg-green-50 border border-green-200";
-        mmIcon.className = "w-5 h-5 text-green-600";
-        mmIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
+        mmIconWrap.className = "mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-red-50 border border-red-100";
+        mmIcon.className = "h-10 w-10 text-primary";
+        mmIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>';
+        mmMessagePanel.className = "mt-6 flex items-center gap-3 rounded-xl border border-green-100 bg-gray-50 p-4 text-left";
+        mmMessageIconWrap.className = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700";
+        mmMessageIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>';
       } else if (type === "info") {
-        mmIconWrap.className = "w-10 h-10 rounded-full flex items-center justify-center bg-green-50 border border-green-200";
-        mmIcon.className = "w-5 h-5 text-green-700";
-        mmIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
+        mmIconWrap.className = "mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-amber-50 border border-amber-100";
+        mmIcon.className = "h-10 w-10 text-amber-600";
+        mmIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
+        mmMessagePanel.className = "mt-6 flex items-center gap-3 rounded-xl border border-amber-100 bg-amber-50 p-4 text-left";
+        mmMessageIconWrap.className = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700";
+        mmMessageIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
       } else {
-        mmIconWrap.className = "w-10 h-10 rounded-full flex items-center justify-center bg-red-50 border border-red-200";
-        mmIcon.className = "w-5 h-5 text-red-600";
+        mmIconWrap.className = "mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-red-50 border border-red-100";
+        mmIcon.className = "h-10 w-10 text-red-600";
         mmIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
+        mmMessagePanel.className = "mt-6 flex items-center gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-left";
+        mmMessageIconWrap.className = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-700";
+        mmMessageIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
       }
 
       mmPrimaryBtn.textContent = primaryText;
@@ -826,6 +833,19 @@
       }
 
       messageModal.classList.remove("hidden");
+    }
+
+    function showTransferResultModal() {
+      openMessageModal({
+        type: "success",
+        title: "Transfer Completed",
+        subtitle: "Your wire transfer request was submitted successfully.",
+        message: "Transaction submitted successfully. View your receipt for the current transfer status.",
+        primaryText: "View Receipt",
+        onPrimary: () => window.location.href = "receipt.html",
+        secondaryText: "Back to Dashboard",
+        onSecondary: () => window.location.href = "dashboard.html",
+      });
     }
 
     function closeMessageModal() {
@@ -1105,6 +1125,7 @@
         const transferDetails = {
           ...transferFormData,
           pin: "******",
+          transfer_type: "wire",
           transfer_id: pendingTransferId,
           transfer_reference: pendingTransferReference,
           otp_enabled: false,
@@ -1118,17 +1139,7 @@
         localStorage.setItem("lastTransfer", JSON.stringify(transferDetails));
         closeModal("pinModal");
 
-        const isCompleted = status === "completed";
-        openMessageModal({
-          type: isCompleted ? "success" : "info",
-          title: isCompleted ? "Transfer Completed" : "Transfer Submitted",
-          subtitle: isCompleted ? "Your wire transfer is complete." : "Awaiting confirmation.",
-          message: safeMsg,
-          primaryText: "View Receipt",
-          onPrimary: () => window.location.href = "receipt.html",
-          secondaryText: "Back to Dashboard",
-          onSecondary: () => window.location.href = "dashboard.html",
-        });
+        showTransferResultModal();
       } catch (error) {
         openMessageModal({
           type: "error",
@@ -1161,6 +1172,7 @@
         const transferDetails = {
           ...transferFormData,
           pin: "******",
+          transfer_type: "wire",
           transfer_id: pendingTransferId,
           transfer_reference: pendingTransferReference,
           otp_enabled: true,
@@ -1176,17 +1188,7 @@
         localStorage.setItem("lastTransfer", JSON.stringify(transferDetails));
         closeModal("otpModal");
 
-        const isCompleted = status === "completed";
-        openMessageModal({
-          type: isCompleted ? "success" : "info",
-          title: "OTP Verified",
-          subtitle: isCompleted ? "Transfer completed successfully." : "Awaiting confirmation.",
-          message: safeMsg,
-          primaryText: "View Receipt",
-          onPrimary: () => window.location.href = "receipt.html",
-          secondaryText: "Back to Dashboard",
-          onSecondary: () => window.location.href = "dashboard.html",
-        });
+        showTransferResultModal();
       } catch (error) {
         openMessageModal({
           type: "error",
