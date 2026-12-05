@@ -113,6 +113,22 @@
         </div>
     </main>
 
+    <div id="pinModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <h3 class="mb-2 text-xl font-bold text-gray-900">Confirm Self Transfer</h3>
+            <p class="mb-5 text-sm text-gray-600">Enter your 6-digit transaction PIN to transfer between your accounts.</p>
+            <p id="pinError" class="mb-4 hidden rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"></p>
+            <label for="transactionPin" class="mb-2 block text-sm font-medium text-gray-700">Transaction PIN</label>
+            <input id="transactionPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6"
+                   class="w-full rounded-lg border border-gray-300 px-4 py-3 focus:border-transparent focus:ring-2 focus:ring-primary"
+                   placeholder="Enter 6-digit PIN">
+            <div class="mt-5 flex gap-3">
+                <button id="confirmTransferBtn" type="button" class="flex-1 rounded-lg bg-primary py-3 font-medium text-white hover:bg-red-900">Confirm Transfer</button>
+                <button id="cancelTransferBtn" type="button" class="flex-1 rounded-lg bg-gray-100 py-3 font-medium text-gray-700 hover:bg-gray-200">Cancel</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const API_BASE_URL = window.getApiBaseUrl("user");
         const token = localStorage.getItem('token');
@@ -125,6 +141,12 @@
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
         document.getElementById('userName').textContent = user.username || 'User';
+
+        const pinModal = document.getElementById('pinModal');
+        const pinInput = document.getElementById('transactionPin');
+        const pinError = document.getElementById('pinError');
+        let pendingSelfTransfer = null;
+        let selfTransferSubmitting = false;
 
         function showAlert(message, type = 'success') {
             const alertDiv = document.getElementById('alertMessage');
@@ -142,20 +164,52 @@
 
             const fromAccount = document.getElementById('fromAccount').value;
             const toAccount = document.getElementById('toAccount').value;
+            const amount = Number(document.getElementById('amount').value);
 
+            if (!fromAccount || !toAccount) {
+                showAlert('Select both accounts to continue.', 'error');
+                return;
+            }
             if (fromAccount === toAccount) {
                 showAlert('Cannot transfer to the same account', 'error');
                 return;
             }
+            if (!Number.isFinite(amount) || amount <= 0) {
+                showAlert('Enter a valid amount greater than 0.', 'error');
+                return;
+            }
 
-            const formData = {
+            pendingSelfTransfer = {
                 from_account: fromAccount,
                 to_account: toAccount,
-                amount: parseFloat(document.getElementById('amount').value)
+                amount
             };
+            pinInput.value = '';
+            pinError.classList.add('hidden');
+            pinModal.classList.remove('hidden');
+            pinInput.focus();
+        });
 
+        async function confirmSelfTransfer() {
+            if (selfTransferSubmitting) return;
+            const pin = pinInput.value.trim();
+            if (!/^\d{6}$/.test(pin)) {
+                pinError.textContent = 'Enter your 6-digit transaction PIN.';
+                pinError.classList.remove('hidden');
+                pinInput.focus();
+                return;
+            }
+
+            selfTransferSubmitting = true;
+            const confirmButton = document.getElementById('confirmTransferBtn');
+            const cancelButton = document.getElementById('cancelTransferBtn');
+            confirmButton.disabled = true;
+            cancelButton.disabled = true;
+            confirmButton.textContent = 'Processing...';
             try {
-                const response = await axios.post(`${API_BASE_URL}/transfer/self`, formData);
+                const response = await axios.post(`${API_BASE_URL}/transfer/self`, { ...pendingSelfTransfer, pin });
+                pinModal.classList.add('hidden');
+                pendingSelfTransfer = null;
                 showAlert(response.data.message || 'Self transfer completed successfully!', 'success');
                 document.getElementById('selfTransferForm').reset();
                 
@@ -164,8 +218,25 @@
                 }, 2000);
             } catch (error) {
                 const errorMessage = error.response?.data?.error || 'Failed to process self transfer';
-                showAlert(errorMessage, 'error');
+                pinError.textContent = errorMessage;
+                pinError.classList.remove('hidden');
+            } finally {
+                selfTransferSubmitting = false;
+                confirmButton.disabled = false;
+                cancelButton.disabled = false;
+                confirmButton.textContent = 'Confirm Transfer';
             }
+        }
+
+        document.getElementById('confirmTransferBtn').addEventListener('click', confirmSelfTransfer);
+        document.getElementById('cancelTransferBtn').addEventListener('click', () => {
+            pinModal.classList.add('hidden');
+            pendingSelfTransfer = null;
+            pinInput.value = '';
+            pinError.classList.add('hidden');
+        });
+        pinInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') confirmSelfTransfer();
         });
 
         document.getElementById('logoutButton').addEventListener('click', () => {
