@@ -546,6 +546,7 @@
         let allWireTransactions = [];
         let allLocalTransactions = [];
         let allSelfTransactions = [];
+        let allDeposits = [];
         let currentTab = 'all';
         let actualTotalBalance = 0;
         let actualCurrentBalance = 0;
@@ -582,6 +583,7 @@
         // - self: internal transfer (you -> you)
         function getTxDirection(tx) {
             if (tx.type === 'self') return 'internal';
+            if (tx.type === 'deposit') return 'credit';
             const et = String(tx.entry_type || '').toLowerCase();
             if (et === 'debit') return 'debit';
             if (et === 'credit') return 'credit';
@@ -602,29 +604,35 @@
                 };
             });
             const monthIndexes = new Map(months.map((month, index) => [month.key, index]));
+            const hasCashMovement = tx =>
+                !['failed', 'rejected'].includes(String(tx.status || '').toLowerCase()) &&
+                String(tx.otp_status || '').toLowerCase() !== 'pending_otp';
             const transactions = [
-                ...allWireTransactions.map(tx => ({ ...tx, type: 'wire', date: tx.date || tx.created_at })),
-                ...allLocalTransactions.map(tx => ({ ...tx, type: 'local', date: tx.date || tx.created_at })),
-                ...allSelfTransactions.map(tx => ({ ...tx, type: 'self', date: tx.created_at }))
+                ...allWireTransactions.filter(hasCashMovement).map(tx => ({ ...tx, type: 'wire', date: tx.date || tx.created_at })),
+                ...allLocalTransactions.filter(hasCashMovement).map(tx => ({ ...tx, type: 'local', date: tx.date || tx.created_at })),
+                ...allSelfTransactions.map(tx => ({ ...tx, type: 'self', date: tx.created_at })),
+                ...allDeposits
+                    .filter(deposit => String(deposit.status || '').toLowerCase() === 'confirmed')
+                    .map(deposit => ({ ...deposit, type: 'deposit', date: deposit.cash_flow_date || deposit.created_at }))
             ];
-            // Simulated transactions are part of transfer history too. Parse SQL
-            // timestamps as UTC so their calendar month is stable across browsers.
+            // Simulator and deposit dates use their database calendar date to avoid browser timezone shifts.
             let hasData = false;
 
             transactions.forEach(transaction => {
                 const rawDate = String(transaction.date || '').trim();
-                const sqlDateParts = rawDate.match(/^(\d{4})-(\d{2})-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/);
-                const date = sqlDateParts ? null : parseTransactionDate(rawDate);
-                if (!sqlDateParts && !date) return;
-                const year = sqlDateParts ? Number(sqlDateParts[1]) : date.getFullYear();
-                const month = sqlDateParts ? Number(sqlDateParts[2]) - 1 : date.getMonth();
+                const calendarDateParts = rawDate.match(/^(\d{4})-(\d{2})-\d{2}(?:[ T]|$)/);
+                const date = calendarDateParts ? null : parseTransactionDate(rawDate);
+                if (!calendarDateParts && !date) return;
+                const year = calendarDateParts ? Number(calendarDateParts[1]) : date.getFullYear();
+                const month = calendarDateParts ? Number(calendarDateParts[2]) - 1 : date.getMonth();
                 const monthIndex = monthIndexes.get(`${year}-${month}`);
                 if (monthIndex === undefined) return;
 
                 const direction = getTxDirection(transaction);
                 if (direction === 'internal') return;
 
-                const amount = Math.abs(parseAmount(transaction.amount));
+                const amount = Math.abs(parseAmount(transaction.amount)) +
+                    (direction === 'debit' ? Math.abs(parseAmount(transaction.fee)) : 0);
                 if (direction === 'credit') months[monthIndex].income += amount;
                 if (direction === 'debit') months[monthIndex].spent += amount;
                 hasData = true;
@@ -972,15 +980,17 @@
 
         async function loadTransactions() {
             try {
-                const [wireRes, localRes, selfRes] = await Promise.all([
+                const [wireRes, localRes, selfRes, depositRes] = await Promise.all([
                     axios.get(`${API_BASE_URL}/transfer/history/wire`).catch(() => ({ data: { wire_history: [] } })),
                     axios.get(`${API_BASE_URL}/transfer/history/local`).catch(() => ({ data: { history: [] } })),
-                    axios.get(`${API_BASE_URL}/transfer/self/history`).catch(() => ({ data: { history: [] } }))
+                    axios.get(`${API_BASE_URL}/transfer/self/history`).catch(() => ({ data: { history: [] } })),
+                    axios.get(`${API_BASE_URL}/deposits`).catch(() => ({ data: { deposits: [] } }))
                 ]);
 
                 allWireTransactions = wireRes.data.wire_history || [];
                 allLocalTransactions = localRes.data.history || [];
                 allSelfTransactions = selfRes.data.history || [];
+                allDeposits = depositRes.data.deposits || [];
 
                 renderCashFlowChart();
                 renderTransactions(currentTab);

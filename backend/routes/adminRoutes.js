@@ -83,6 +83,8 @@ const SELECT_USER_JOIN = `
     u.loan_balance,
     u.acct_status,
     u.transactions_restricted,
+    u.transactions_restricted_after,
+    u.transactions_restriction_started_at,
     u.email_verified,
     u.login_otp_enabled,
     u.currency_sign,
@@ -214,6 +216,8 @@ router.get('/profile', authenticateToken, checkAdmin, (req, res) => {
       u.loan_balance,
       u.acct_status,
       u.transactions_restricted,
+      u.transactions_restricted_after,
+      u.transactions_restriction_started_at,
       u.email_verified,
       u.login_otp_enabled,
       u.currency_sign,
@@ -682,6 +686,8 @@ router.get('/users', authenticateToken, checkAdmin, (req, res) => {
         u.loan_balance,
         u.acct_status,
         u.transactions_restricted,
+        u.transactions_restricted_after,
+        u.transactions_restriction_started_at,
         u.email_verified,
         u.login_otp_enabled,
         u.currency_sign,
@@ -1162,6 +1168,8 @@ router.get('/users/:id', authenticateToken, checkAdmin, (req, res) => {
       u.loan_balance,
       u.acct_status,
       u.transactions_restricted,
+      u.transactions_restricted_after,
+      u.transactions_restriction_started_at,
       u.email_verified,
       u.login_otp_enabled,
       u.currency_sign,
@@ -3675,20 +3683,38 @@ router.patch('/users/:id/status', authenticateToken, checkAdmin, (req, res) => {
   });
 });
 
+function restrictionMessage(mode, afterCount) {
+  if (mode === 'allow') return 'User transactions allowed';
+  if (mode === 'restrict') return 'User transactions restricted';
+  return `User transactions will be restricted after ${afterCount} transaction${afterCount === 1 ? '' : 's'}`;
+}
+
 router.patch('/users/:id/transaction-restriction', authenticateToken, checkAdmin, (req, res) => {
   const userId = Number(req.params.id);
-  const restricted = req.body?.restricted;
+  const { mode, after_count: afterCount } = req.body || {};
+  const normalizedMode = mode || (req.body?.restricted === true ? 'restrict' : req.body?.restricted === false ? 'allow' : null);
 
   if (!Number.isInteger(userId) || userId < 1) {
     return res.status(400).json({ ok: false, error: 'Invalid user id' });
   }
-  if (typeof restricted !== 'boolean') {
-    return res.status(400).json({ ok: false, error: 'restricted must be a boolean' });
+  if (!['allow', 'restrict', 'after'].includes(normalizedMode)) {
+    return res.status(400).json({ ok: false, error: 'mode must be allow, restrict, or after' });
+  }
+  if (normalizedMode === 'after' && ![1, 2, 3].includes(Number(afterCount))) {
+    return res.status(400).json({ ok: false, error: 'after_count must be 1, 2, or 3' });
   }
 
+  const restricted = normalizedMode === 'restrict';
+  const restrictionAfter = normalizedMode === 'after' ? Number(afterCount) : 0;
+  const startedAt = normalizedMode === 'after' ? 'NOW()' : 'NULL';
+
   db.query(
-    'UPDATE users SET transactions_restricted = ? WHERE id = ? LIMIT 1',
-    [restricted ? 1 : 0, userId],
+    `UPDATE users
+     SET transactions_restricted = ?,
+         transactions_restricted_after = ?,
+         transactions_restriction_started_at = ${startedAt}
+     WHERE id = ? LIMIT 1`,
+    [restricted ? 1 : 0, restrictionAfter, userId],
     (err, result) => {
       if (err) {
         console.error('❌ DB ERROR [/admin/users/:id/transaction-restriction]:', err);
@@ -3696,29 +3722,40 @@ router.patch('/users/:id/transaction-restriction', authenticateToken, checkAdmin
       }
 
       if (!result.affectedRows) {
-        return db.query('SELECT id FROM users WHERE id = ? LIMIT 1', [userId], (lookupError, rows) => {
-          if (lookupError) {
-            console.error('❌ DB ERROR checking user transaction restriction:', lookupError);
-            return res.status(500).json({ ok: false, error: 'Database error', details: lookupError.message });
-          }
-          if (!rows.length) return res.status(404).json({ ok: false, error: 'User not found' });
+        return db.query(
+          `SELECT id, transactions_restricted, transactions_restricted_after,
+                  transactions_restriction_started_at
+           FROM users WHERE id = ? LIMIT 1`,
+          [userId],
+          (lookupError, rows) => {
+            if (lookupError) {
+              console.error('❌ DB ERROR checking user transaction restriction:', lookupError);
+              return res.status(500).json({ ok: false, error: 'Database error', details: lookupError.message });
+            }
+            if (!rows.length) return res.status(404).json({ ok: false, error: 'User not found' });
 
-          return res.json({
-            ok: true,
-            user: { id: userId, transactions_restricted: restricted }
-          });
-        });
+            return res.json({
+              ok: true,
+              message: restrictionMessage(normalizedMode, restrictionAfter),
+              user: rows[0]
+            });
+          }
+        );
       }
 
       logActivity(
         req.user.id,
         'admin_transaction_restriction',
-        `${restricted ? 'Restricted' : 'Removed transaction restriction for'} user #${userId}`
+        `${restrictionMessage(normalizedMode, restrictionAfter)} for user #${userId}`
       );
       return res.json({
         ok: true,
-        message: restricted ? 'User transactions restricted' : 'User transaction restriction removed',
-        user: { id: userId, transactions_restricted: restricted }
+        message: restrictionMessage(normalizedMode, restrictionAfter),
+        user: {
+          id: userId,
+          transactions_restricted: restricted,
+          transactions_restricted_after: restrictionAfter
+        }
       });
     }
   );

@@ -758,6 +758,8 @@ CREATE TABLE `users` (
   `current_balance` varchar(255) DEFAULT '0',
   `acct_status` varchar(20) NOT NULL DEFAULT 'pending',
   `transactions_restricted` tinyint(1) NOT NULL DEFAULT 0,
+  `transactions_restricted_after` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  `transactions_restriction_started_at` datetime DEFAULT NULL,
   `currency_sign` varchar(5) DEFAULT '$',
   `is_admin` tinyint(1) DEFAULT 0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),

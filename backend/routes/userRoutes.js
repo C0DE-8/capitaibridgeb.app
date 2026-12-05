@@ -107,7 +107,9 @@ function getSetting(keyName, defaultValue, cb) {
 
 async function ensureTransactionsAllowed(userId) {
   const [rows] = await db.promise().query(
-    'SELECT acct_status, transactions_restricted FROM users WHERE id = ? LIMIT 1',
+    `SELECT acct_status, transactions_restricted, transactions_restricted_after,
+            transactions_restriction_started_at
+     FROM users WHERE id = ? LIMIT 1`,
     [userId]
   );
 
@@ -121,6 +123,36 @@ async function ensureTransactionsAllowed(userId) {
     const error = new Error('Your account has been restricted from making transactions. Please contact support.');
     error.statusCode = 403;
     throw error;
+  }
+
+  const restrictionAfter = Number(rows[0].transactions_restricted_after || 0);
+  const restrictionStartedAt = rows[0].transactions_restriction_started_at;
+  if (restrictionAfter > 0 && restrictionStartedAt) {
+    const [countRows] = await db.promise().query(
+      `SELECT COUNT(*) AS transaction_count
+       FROM (
+         SELECT id FROM transfers
+         WHERE user_id = ? AND created_at >= ?
+           AND status NOT IN ('failed', 'rejected')
+         UNION ALL
+         SELECT id FROM self_transfers
+         WHERE user_id = ? AND created_at >= ?
+         UNION ALL
+         SELECT id FROM bill_payments
+         WHERE user_id = ? AND created_at >= ? AND status <> 'rejected'
+       ) AS counted_transactions`,
+      [userId, restrictionStartedAt, userId, restrictionStartedAt, userId, restrictionStartedAt]
+    );
+
+    if (Number(countRows[0]?.transaction_count || 0) >= restrictionAfter) {
+      await db.promise().query(
+        'UPDATE users SET transactions_restricted = 1 WHERE id = ? AND transactions_restricted_after = ?',
+        [userId, restrictionAfter]
+      );
+      const error = new Error('Your account has reached its transaction limit and is now restricted. Please contact support.');
+      error.statusCode = 403;
+      throw error;
+    }
   }
 
   const status = String(rows?.[0]?.acct_status || "").trim().toLowerCase();
@@ -1021,6 +1053,7 @@ router.get('/transfer/history/local', authenticateToken, (req, res) => {
       t.amount,
       t.fee,
       t.status,
+      t.otp_status,
       t.created_at,
       u.currency_sign
     FROM transfers t
@@ -1049,6 +1082,7 @@ router.get('/transfer/history/local', authenticateToken, (req, res) => {
       amount: `${t.currency_sign}${parseFloat(t.amount).toFixed(2)}`,
       fee: `${t.currency_sign}${parseFloat(t.fee).toFixed(2)}`,
       status: t.status,
+      otp_status: t.otp_status,
       date: moment(t.created_at).format('YYYY-MM-DD HH:mm:ss')
     }));
 
@@ -1772,6 +1806,7 @@ router.get('/transfer/history/wire', authenticateToken, async (req, res) => {
         t.amount,
         t.fee,
         t.status,
+        t.otp_status,
         t.created_at,
         u.currency_sign
       FROM transfers t
@@ -1799,6 +1834,7 @@ router.get('/transfer/history/wire', authenticateToken, async (req, res) => {
       amount: `${row.currency_sign}${parseFloat(row.amount).toFixed(2)}`,
       fee: `${row.currency_sign}${parseFloat(row.fee).toFixed(2)}`,
       status: row.status,
+      otp_status: row.otp_status,
       date: moment(row.created_at).format('YYYY-MM-DD HH:mm:ss')
     }));
 
@@ -2637,6 +2673,7 @@ router.get('/deposits', authenticateToken, async (req, res) => {
       status: d.status,
       proof_url: d.proof_path ? `${baseUrl}/${d.proof_path}` : '',
       created_at: d.created_at,
+      cash_flow_date: d.created_at ? moment(d.created_at).format('YYYY-MM-DD HH:mm:ss') : null,
       reviewed_at: d.reviewed_at
     }));
 

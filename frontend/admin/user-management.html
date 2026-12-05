@@ -895,7 +895,31 @@
                         <div class="flex flex-wrap gap-2">
                             <button onclick="viewUser(${user.id})" class="px-3 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700">View</button>
                             <button onclick="editUser(${user.id})" class="px-3 py-1 text-xs bg-yellow-600 text-white rounded hover:bg-yellow-700">Edit</button>
-                            <button onclick="toggleTransactionRestriction(${user.id})" class="px-3 py-1 text-xs ${Number(user.transactions_restricted) === 1 ? 'bg-green-700 hover:bg-green-800' : 'bg-orange-600 hover:bg-orange-700'} text-white rounded">${Number(user.transactions_restricted) === 1 ? 'Allow Transactions' : 'Restrict Transactions'}</button>
+                            <div class="relative" data-transaction-menu="${user.id}">
+                                <button type="button" onclick="toggleTransactionMenu(event, ${user.id})" aria-haspopup="menu" aria-expanded="false" class="inline-flex items-center gap-2 rounded bg-orange-600 px-3 py-1 text-xs text-white hover:bg-orange-700">
+                                    Restrict Transactions
+                                    <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.09 1.032l-4.25 4.5a.75.75 0 01-1.09 0l-4.25-4.5a.75.75 0 01.02-1.052z" clip-rule="evenodd"></path></svg>
+                                </button>
+                                <div id="transactionMenu-${user.id}" role="menu" class="absolute left-0 top-full z-30 mt-2 hidden min-w-64 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 text-left shadow-xl dark:border-gray-600 dark:bg-slate-800">
+                                    ${[
+                                        { mode: 'allow', count: 0, label: 'Allow Transaction' },
+                                        { mode: 'restrict', count: 0, label: 'Restrict Transaction' },
+                                        { mode: 'after', count: 1, label: 'Restrict After 1 Transaction' },
+                                        { mode: 'after', count: 2, label: 'Restrict After 2 Transactions' },
+                                        { mode: 'after', count: 3, label: 'Restrict After 3 Transactions' }
+                                    ].map(option => {
+                                        const active = option.mode === 'allow'
+                                            ? Number(user.transactions_restricted) !== 1 && Number(user.transactions_restricted_after || 0) === 0
+                                            : option.mode === 'restrict'
+                                                ? Number(user.transactions_restricted) === 1 && Number(user.transactions_restricted_after || 0) === 0
+                                                : Number(user.transactions_restricted_after || 0) === option.count;
+                                        return `<button type="button" role="menuitem" onclick="setTransactionRestriction(${user.id}, '${option.mode}', ${option.count})" class="flex w-full items-center gap-3 px-4 py-3 text-sm text-gray-800 hover:bg-violet-50 dark:text-gray-100 dark:hover:bg-slate-700 ${active ? 'bg-violet-100 dark:bg-slate-700' : ''}">
+                                            <span class="w-5 text-center font-bold text-violet-700 dark:text-violet-300">${active ? '✓' : ''}</span>
+                                            <span>${option.label}</span>
+                                        </button>`;
+                                    }).join('')}
+                                </div>
+                            </div>
                             <button onclick="impersonateUser(${user.id})" class="px-3 py-1 text-xs bg-purple-600 text-white rounded hover:bg-purple-700">Impersonate</button>
                             <button onclick="toggleOTP(${user.id})" class="px-3 py-1 text-xs bg-gray-600 text-white rounded hover:bg-gray-700">Toggle OTP</button>
                             <button onclick="resetUserPin(${user.id})" class="px-3 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700">Reset PIN</button>
@@ -1169,24 +1193,36 @@
             }
         }
 
-        async function toggleTransactionRestriction(userId) {
-            const user = usersById[userId] || {};
-            const currentlyRestricted = Number(user.transactions_restricted) === 1;
-            const action = await showUserActionDialog({
-                title: currentlyRestricted ? 'Allow this user to make transactions?' : 'Restrict this user from making transactions?',
-                message: currentlyRestricted
-                    ? 'The user will be able to initiate transfers again.'
-                    : 'The user will not be able to initiate transfers until this restriction is removed.',
-                confirmLabel: currentlyRestricted ? 'Allow transactions' : 'Restrict transactions',
-                tone: currentlyRestricted ? 'neutral' : 'danger'
-            });
-            if (action !== 'confirm') return;
+        function toggleTransactionMenu(event, userId) {
+            event.stopPropagation();
+            const menu = document.getElementById(`transactionMenu-${userId}`);
+            const shouldOpen = menu.classList.contains('hidden');
+            document.querySelectorAll('[id^="transactionMenu-"]').forEach(item => item.classList.add('hidden'));
+            document.querySelectorAll('[data-transaction-menu] > button[aria-haspopup="menu"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
+            if (shouldOpen) {
+                menu.classList.remove('hidden');
+                event.currentTarget.setAttribute('aria-expanded', 'true');
+            }
+        }
 
+        document.addEventListener('click', () => {
+            document.querySelectorAll('[id^="transactionMenu-"]').forEach(menu => menu.classList.add('hidden'));
+            document.querySelectorAll('[data-transaction-menu] > button[aria-haspopup="menu"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
+        });
+
+        async function setTransactionRestriction(userId, mode, afterCount = 0) {
+            document.getElementById(`transactionMenu-${userId}`)?.classList.add('hidden');
             try {
                 const response = await axios.patch(`${API_BASE_URL}/users/${userId}/transaction-restriction`, {
-                    restricted: !currentlyRestricted
+                    mode,
+                    after_count: afterCount
                 });
-                showToast(response.data.message || 'Transaction restriction updated', 'success');
+                const messages = {
+                    allow: 'Transactions are allowed for this user',
+                    restrict: 'Transactions are now restricted for this user',
+                    after: `Transactions will be restricted after ${afterCount} transaction${afterCount === 1 ? '' : 's'}`
+                };
+                showToast(response.data.message || messages[mode] || 'Transaction restriction updated', 'success');
                 await loadUsers();
             } catch (error) {
                 showToast('Failed to update transaction restriction: ' + (error.response?.data?.error || error.message), 'error');
