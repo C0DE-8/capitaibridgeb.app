@@ -920,6 +920,35 @@
       return String(m || err?.message || fallback || "Request failed");
     }
 
+    async function checkTransactionRestriction() {
+      try {
+        const { data } = await axios.get(`${API_BASE_URL}/profile/status`);
+        if (!data.transactions_restricted) return false;
+
+        openMessageModal({
+          title: "Your account has been restricted.",
+          subtitle: "For assistance, please contact support.",
+          message: "Transfers are unavailable for this account. Contact support for assistance.",
+          type: "error",
+          primaryText: "Contact Support",
+          onPrimary: () => { window.location.href = "support.html"; },
+          secondaryText: "Close",
+        });
+        mmIconWrap.className = "relative flex h-20 w-20 items-center justify-center rounded-full bg-red-50 border border-red-100";
+        mmIcon.className = "h-10 w-10 text-red-600";
+        mmIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 10V7a5 5 0 0110 0v3M5 10h14v11H5z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 14v3"></path>';
+        return true;
+      } catch {
+        openMessageModal({
+          title: "Unable to verify account status",
+          subtitle: "Please try again before continuing.",
+          message: "We couldn't confirm whether transfers are available for this account.",
+          type: "error",
+        });
+        return true;
+      }
+    }
+
     // ✅ sanitize backend messages so users NEVER see admin/otp details
     function userSafeMessage(msg, status) {
       const s = String(status || "").toLowerCase();
@@ -1101,9 +1130,6 @@
     document.getElementById("wireTransferForm").addEventListener("submit", async (e) => {
       e.preventDefault();
 
-      // A successful submission is now a real transfer, so remove the working autosave.
-      localStorage.removeItem(`${draftStorageKey}:autosave`);
-
       transferFormData = {
         from_account: document.getElementById("fromAccount").value,
         account_name: document.getElementById("accountName").value,
@@ -1128,6 +1154,10 @@
       if (codesRequired.cot && !transferFormData.cot_code) return openMessageModal({ title: "Missing COT Code", message: "COT code is required." });
       if (codesRequired.tax && !transferFormData.tax_code) return openMessageModal({ title: "Missing TAX Code", message: "TAX code is required." });
 
+      if (await checkTransactionRestriction()) return;
+
+      // A successful submission is now a real transfer, so remove the working autosave.
+      localStorage.removeItem(`${draftStorageKey}:autosave`);
       document.getElementById("pin").value = "";
       openModal("pinModal");
     });

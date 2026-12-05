@@ -82,6 +82,7 @@ const SELECT_USER_JOIN = `
     u.savings_balance,
     u.loan_balance,
     u.acct_status,
+    u.transactions_restricted,
     u.email_verified,
     u.login_otp_enabled,
     u.currency_sign,
@@ -212,6 +213,7 @@ router.get('/profile', authenticateToken, checkAdmin, (req, res) => {
       u.savings_balance,
       u.loan_balance,
       u.acct_status,
+      u.transactions_restricted,
       u.email_verified,
       u.login_otp_enabled,
       u.currency_sign,
@@ -679,6 +681,7 @@ router.get('/users', authenticateToken, checkAdmin, (req, res) => {
         u.savings_balance,
         u.loan_balance,
         u.acct_status,
+        u.transactions_restricted,
         u.email_verified,
         u.login_otp_enabled,
         u.currency_sign,
@@ -1158,6 +1161,7 @@ router.get('/users/:id', authenticateToken, checkAdmin, (req, res) => {
       u.savings_balance,
       u.loan_balance,
       u.acct_status,
+      u.transactions_restricted,
       u.email_verified,
       u.login_otp_enabled,
       u.currency_sign,
@@ -3669,6 +3673,55 @@ router.patch('/users/:id/status', authenticateToken, checkAdmin, (req, res) => {
       user: { id: userId, acct_status: newStatus }
     });
   });
+});
+
+router.patch('/users/:id/transaction-restriction', authenticateToken, checkAdmin, (req, res) => {
+  const userId = Number(req.params.id);
+  const restricted = req.body?.restricted;
+
+  if (!Number.isInteger(userId) || userId < 1) {
+    return res.status(400).json({ ok: false, error: 'Invalid user id' });
+  }
+  if (typeof restricted !== 'boolean') {
+    return res.status(400).json({ ok: false, error: 'restricted must be a boolean' });
+  }
+
+  db.query(
+    'UPDATE users SET transactions_restricted = ? WHERE id = ? LIMIT 1',
+    [restricted ? 1 : 0, userId],
+    (err, result) => {
+      if (err) {
+        console.error('❌ DB ERROR [/admin/users/:id/transaction-restriction]:', err);
+        return res.status(500).json({ ok: false, error: 'Database error', details: err.message });
+      }
+
+      if (!result.affectedRows) {
+        return db.query('SELECT id FROM users WHERE id = ? LIMIT 1', [userId], (lookupError, rows) => {
+          if (lookupError) {
+            console.error('❌ DB ERROR checking user transaction restriction:', lookupError);
+            return res.status(500).json({ ok: false, error: 'Database error', details: lookupError.message });
+          }
+          if (!rows.length) return res.status(404).json({ ok: false, error: 'User not found' });
+
+          return res.json({
+            ok: true,
+            user: { id: userId, transactions_restricted: restricted }
+          });
+        });
+      }
+
+      logActivity(
+        req.user.id,
+        'admin_transaction_restriction',
+        `${restricted ? 'Restricted' : 'Removed transaction restriction for'} user #${userId}`
+      );
+      return res.json({
+        ok: true,
+        message: restricted ? 'User transactions restricted' : 'User transaction restriction removed',
+        user: { id: userId, transactions_restricted: restricted }
+      });
+    }
+  );
 });
 
 router.delete('/users/:id', authenticateToken, checkAdmin, async (req, res) => {

@@ -107,9 +107,21 @@ function getSetting(keyName, defaultValue, cb) {
 
 async function ensureTransactionsAllowed(userId) {
   const [rows] = await db.promise().query(
-    'SELECT acct_status FROM users WHERE id = ? LIMIT 1',
+    'SELECT acct_status, transactions_restricted FROM users WHERE id = ? LIMIT 1',
     [userId]
   );
+
+  if (!rows.length) {
+    const error = new Error('User not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (Number(rows[0].transactions_restricted) === 1) {
+    const error = new Error('Your account has been restricted from making transactions. Please contact support.');
+    error.statusCode = 403;
+    throw error;
+  }
 
   const status = String(rows?.[0]?.acct_status || "").trim().toLowerCase();
   if (status === "not_available_in_your_region") {
@@ -119,6 +131,19 @@ async function ensureTransactionsAllowed(userId) {
   }
 
   return status;
+}
+
+async function requireTransactionsAllowed(req, res, next) {
+  try {
+    await ensureTransactionsAllowed(req.user.id);
+    return next();
+  } catch (error) {
+    if (error?.statusCode) {
+      return res.status(error.statusCode).json({ error: error.message });
+    }
+    console.error('❌ Transaction restriction check failed:', error);
+    return res.status(500).json({ error: 'Failed to verify transaction access' });
+  }
 }
 
 // 📄 Get authenticated user's full profile (without is_admin)
@@ -256,7 +281,7 @@ router.get('/profile/status', authenticateToken, (req, res) => {
   const userId = req.user.id;
 
   const sql = `
-    SELECT acct_status
+    SELECT acct_status, transactions_restricted
     FROM users
     WHERE id = ?
     LIMIT 1
@@ -274,7 +299,8 @@ router.get('/profile/status', authenticateToken, (req, res) => {
 
     return res.json({
       ok: true,
-      acct_status: rows[0].acct_status
+      acct_status: rows[0].acct_status,
+      transactions_restricted: Boolean(rows[0].transactions_restricted)
     });
   });
 });
@@ -703,7 +729,7 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
     });
 });
 // ✅ Verify local transfer OTP
-router.post("/transfer/local/verify", authenticateToken, (req, res) => {
+router.post("/transfer/local/verify", authenticateToken, requireTransactionsAllowed, (req, res) => {
   const userId = req.user?.id;
   const { transfer_id, otp } = req.body || {};
 
@@ -1534,7 +1560,7 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
     });
 });
 // ✅ 2) Verify wire transfer OTP => deduct + mark otp_status verified
-router.post("/transfer/wire/verify", authenticateToken, (req, res) => {
+router.post("/transfer/wire/verify", authenticateToken, requireTransactionsAllowed, (req, res) => {
   const userId = req.user?.id;
   const { transfer_id, otp } = req.body || {};
 

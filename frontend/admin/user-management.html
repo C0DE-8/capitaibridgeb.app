@@ -889,11 +889,13 @@
                         <span class="px-2 py-1 text-xs font-semibold rounded-full ${user.acct_status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'}">
                             ${user.acct_status || 'active'}
                         </span>
+                        ${Number(user.transactions_restricted) === 1 ? '<span class="mt-1 inline-block rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-800 dark:bg-red-900 dark:text-red-200">Transactions restricted</span>' : ''}
                     </td>
                     <td class="px-6 py-4">
                         <div class="flex flex-wrap gap-2">
                             <button onclick="viewUser(${user.id})" class="px-3 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700">View</button>
                             <button onclick="editUser(${user.id})" class="px-3 py-1 text-xs bg-yellow-600 text-white rounded hover:bg-yellow-700">Edit</button>
+                            <button onclick="toggleTransactionRestriction(${user.id})" class="px-3 py-1 text-xs ${Number(user.transactions_restricted) === 1 ? 'bg-green-700 hover:bg-green-800' : 'bg-orange-600 hover:bg-orange-700'} text-white rounded">${Number(user.transactions_restricted) === 1 ? 'Allow Transactions' : 'Restrict Transactions'}</button>
                             <button onclick="impersonateUser(${user.id})" class="px-3 py-1 text-xs bg-purple-600 text-white rounded hover:bg-purple-700">Impersonate</button>
                             <button onclick="toggleOTP(${user.id})" class="px-3 py-1 text-xs bg-gray-600 text-white rounded hover:bg-gray-700">Toggle OTP</button>
                             <button onclick="resetUserPin(${user.id})" class="px-3 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700">Reset PIN</button>
@@ -1164,6 +1166,30 @@
                 showToast(`Login OTP ${enabled ? 'enabled' : 'disabled'} successfully`, 'success');
             } catch (error) {
                 showToast('Failed to toggle OTP: ' + (error.response?.data?.error || error.message), 'error');
+            }
+        }
+
+        async function toggleTransactionRestriction(userId) {
+            const user = usersById[userId] || {};
+            const currentlyRestricted = Number(user.transactions_restricted) === 1;
+            const action = await showUserActionDialog({
+                title: currentlyRestricted ? 'Allow this user to make transactions?' : 'Restrict this user from making transactions?',
+                message: currentlyRestricted
+                    ? 'The user will be able to initiate transfers again.'
+                    : 'The user will not be able to initiate transfers until this restriction is removed.',
+                confirmLabel: currentlyRestricted ? 'Allow transactions' : 'Restrict transactions',
+                tone: currentlyRestricted ? 'neutral' : 'danger'
+            });
+            if (action !== 'confirm') return;
+
+            try {
+                const response = await axios.patch(`${API_BASE_URL}/users/${userId}/transaction-restriction`, {
+                    restricted: !currentlyRestricted
+                });
+                showToast(response.data.message || 'Transaction restriction updated', 'success');
+                await loadUsers();
+            } catch (error) {
+                showToast('Failed to update transaction restriction: ' + (error.response?.data?.error || error.message), 'error');
             }
         }
         

@@ -546,6 +546,35 @@
       );
     }
 
+    async function checkTransactionRestriction() {
+      try {
+        const { data } = await axios.get(`${API_BASE_URL}/profile/status`);
+        if (!data.transactions_restricted) return false;
+
+        openMessageModal({
+          title: "Your account has been restricted.",
+          subtitle: "For assistance, please contact support.",
+          message: "Transfers are unavailable for this account. Contact support for assistance.",
+          type: "error",
+          primaryText: "Contact Support",
+          onPrimary: () => { window.location.href = "support.html"; },
+          secondaryText: "Close",
+        });
+        mmIconWrap.className = "relative flex h-20 w-20 items-center justify-center rounded-full bg-red-50 border border-red-100";
+        mmIcon.className = "h-10 w-10 text-red-600";
+        mmIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 10V7a5 5 0 0110 0v3M5 10h14v11H5z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 14v3"></path>';
+        return true;
+      } catch {
+        openMessageModal({
+          title: "Unable to verify account status",
+          subtitle: "Please try again before continuing.",
+          message: "We couldn't confirm whether transfers are available for this account.",
+          type: "error",
+        });
+        return true;
+      }
+    }
+
     async function loadUserInfo() {
       try {
         const [profileRes, balanceRes] = await Promise.all([
@@ -697,7 +726,7 @@
     }
 
     // --- Form ---
-    document.getElementById("localTransferForm").addEventListener("submit", (e) => {
+    document.getElementById("localTransferForm").addEventListener("submit", async (e) => {
       e.preventDefault();
 
       transferFormData = {
@@ -723,6 +752,7 @@
         openMessageModal({ message: "Please enter a valid amount greater than 0.", title: "Invalid Amount" });
         return;
       }
+      if (await checkTransactionRestriction()) return;
       openPinModal();
     });
 

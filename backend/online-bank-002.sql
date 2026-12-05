@@ -757,6 +757,7 @@ CREATE TABLE `users` (
   `loan_balance` varchar(255) DEFAULT '0',
   `current_balance` varchar(255) DEFAULT '0',
   `acct_status` varchar(20) NOT NULL DEFAULT 'pending',
+  `transactions_restricted` tinyint(1) NOT NULL DEFAULT 0,
   `currency_sign` varchar(5) DEFAULT '$',
   `is_admin` tinyint(1) DEFAULT 0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
