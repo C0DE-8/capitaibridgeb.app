@@ -1414,6 +1414,10 @@ router.get('/all-transfers', authenticateToken, checkAdmin, (req, res) => {
       t.account_name, 
       t.account_number, 
       t.bank_country,
+      t.swift_bic_number,
+      t.routing_number_aba,
+      t.intermediary_routing_number_aba,
+      t.intermediary_bank_name,
       t.routine_number,
       t.reason, 
       t.amount, 
@@ -1441,6 +1445,10 @@ router.get('/all-transfers', authenticateToken, checkAdmin, (req, res) => {
       account_name: t.account_name,
       account_number: t.account_number,
       bank_country: t.bank_country,
+      swift_bic_number: t.swift_bic_number || t.routine_number,
+      routing_number_aba: t.routing_number_aba,
+      intermediary_routing_number_aba: t.intermediary_routing_number_aba,
+      intermediary_bank_name: t.intermediary_bank_name,
       routine_number: t.routine_number,
       reason: t.reason,
       amount: `${t.currency_sign}${parseFloat(t.amount).toFixed(2)}`,
@@ -2266,7 +2274,9 @@ router.get('/users/:id/history/wire', authenticateToken, checkAdmin, async (req,
     const [rows] = await db.promise().query(
       `
       SELECT t.id, t.from_account, t.bank_name, t.account_name, t.account_number,
-             t.bank_country, t.routine_number, t.reason, t.amount, t.fee, t.status,
+             t.bank_country, t.swift_bic_number, t.routing_number_aba,
+             t.intermediary_routing_number_aba, t.intermediary_bank_name,
+             t.routine_number, t.reason, t.amount, t.fee, t.status,
              DATE_FORMAT(t.created_at, '%Y-%m-%d %H:%i:%s') AS created_at_fmt,
              u.currency_sign
       FROM transfers t
@@ -2287,6 +2297,10 @@ router.get('/users/:id/history/wire', authenticateToken, checkAdmin, async (req,
       account_name: row.account_name,
       account_number: row.account_number,
       bank_country: row.bank_country,
+      swift_bic_number: row.swift_bic_number || row.routine_number,
+      routing_number_aba: row.routing_number_aba,
+      intermediary_routing_number_aba: row.intermediary_routing_number_aba,
+      intermediary_bank_name: row.intermediary_bank_name,
       routine_number: row.routine_number,
       reason: row.reason,
       amount: `${row.currency_sign}${parseFloat(row.amount).toFixed(2)}`,
@@ -2316,6 +2330,10 @@ router.put("/transfers/:id", authenticateToken, checkAdmin, async (req, res) => 
       "account_name",
       "account_number",
       "bank_country",
+      "swift_bic_number",
+      "routing_number_aba",
+      "intermediary_routing_number_aba",
+      "intermediary_bank_name",
       "routine_number",
       "reason",
       "amount",
@@ -2392,7 +2410,8 @@ router.put("/transfers/:id", authenticateToken, checkAdmin, async (req, res) => 
     const [updated] = await db.promise().query(
       `
       SELECT id, user_id, transfer_type, from_account, bank_name, account_name, account_number,
-             bank_country, routine_number, reason, amount, fee, status,
+             bank_country, swift_bic_number, routing_number_aba, intermediary_routing_number_aba,
+             intermediary_bank_name, routine_number, reason, amount, fee, status,
              DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s') AS created_at_fmt
       FROM transfers
       WHERE id = ?

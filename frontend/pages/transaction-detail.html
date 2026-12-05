@@ -140,8 +140,16 @@
                                     <p class="font-semibold text-gray-900" id="bankCountry"></p>
                                 </div>
                                 <div>
-                                    <p class="text-xs text-gray-500">Routing Number</p>
-                                    <p class="font-mono text-sm font-semibold text-gray-900" id="routingNumber"></p>
+                                    <p class="text-xs text-gray-500">SWIFT/BIC Code</p>
+                                    <p class="font-mono text-sm font-semibold text-gray-900" id="swiftBicNumber"></p>
+                                </div>
+                                <div id="intermediaryRoutingDetail" class="hidden">
+                                    <p class="text-xs text-gray-500">Intermediary Routing Number / ABA</p>
+                                    <p class="font-mono text-sm font-semibold text-gray-900" id="intermediaryRoutingNumber"></p>
+                                </div>
+                                <div id="intermediaryBankDetail" class="hidden">
+                                    <p class="text-xs text-gray-500">Intermediary Bank</p>
+                                    <p class="font-semibold text-gray-900" id="intermediaryBankName"></p>
                                 </div>
                             </div>
                         </div>
@@ -273,14 +281,28 @@
                         <p class="text-xs text-gray-500">Account Number</p>
                         <p class="font-mono text-sm font-semibold text-gray-900">${t.account_number || 'N/A'}</p>
                     </div>
+                    ${t.type === 'local' && t.routing_number_aba ? `
+                    <div>
+                        <p class="text-xs text-gray-500">Routing Number / ABA</p>
+                        <p class="font-mono text-sm font-semibold text-gray-900">${t.routing_number_aba}</p>
+                    </div>
+                    ` : ''}
                 `;
             }
             document.getElementById('recipientDetails').innerHTML = recipientHTML;
 
-            if (t.type === 'wire' && (t.bank_country || t.routine_number)) {
+            if (t.type === 'wire' && (t.bank_country || t.swift_bic_number || t.routine_number)) {
                 document.getElementById('wireSpecificDetails').classList.remove('hidden');
                 document.getElementById('bankCountry').textContent = t.bank_country || 'N/A';
-                document.getElementById('routingNumber').textContent = t.routine_number || 'N/A';
+                document.getElementById('swiftBicNumber').textContent = t.swift_bic_number || t.routine_number || 'N/A';
+                if (t.intermediary_routing_number_aba) {
+                    document.getElementById('intermediaryRoutingDetail').classList.remove('hidden');
+                    document.getElementById('intermediaryRoutingNumber').textContent = t.intermediary_routing_number_aba;
+                }
+                if (t.intermediary_bank_name) {
+                    document.getElementById('intermediaryBankDetail').classList.remove('hidden');
+                    document.getElementById('intermediaryBankName').textContent = t.intermediary_bank_name;
+                }
             }
 
             if (t.reason) {

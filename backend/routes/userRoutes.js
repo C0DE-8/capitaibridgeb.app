@@ -387,12 +387,13 @@ router.post('/transfer/local', authenticateToken, (req, res) => {
     bank_name,
     account_name,
     account_number,
+    routing_number_aba,
     reason,
     amount,
     pin
   } = req.body;
 
-  if (!from_account || !bank_name || !account_name || !account_number || !amount || !pin) {
+  if (!from_account || !bank_name || !account_name || !account_number || !routing_number_aba || !amount || !pin) {
     return res.status(400).json({ error: 'Missing required fields including PIN' });
   }
 
@@ -432,9 +433,9 @@ router.post('/transfer/local', authenticateToken, (req, res) => {
         // Step 5: Record Transfer (include status = 'processing')
         db.query(
           `INSERT INTO transfers 
-           (user_id, transfer_type, from_account, bank_name, account_name, account_number, reason, amount, fee, status) 
-           VALUES (?, 'local', ?, ?, ?, ?, ?, ?, ?, 'processing')`,
-          [userId, from_account, bank_name, account_name, account_number, reason, amount, fee],
+           (user_id, transfer_type, from_account, bank_name, account_name, account_number, routing_number_aba, reason, amount, fee, status)
+           VALUES (?, 'local', ?, ?, ?, ?, ?, ?, ?, ?, 'processing')`,
+          [userId, from_account, bank_name, account_name, account_number, routing_number_aba, reason, amount, fee],
           async (err4) => {
             if (err4) return res.status(500).json({ error: 'Transfer failed' });
 
@@ -473,6 +474,7 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
     bank_name,
     account_name,
     account_number,
+    routing_number_aba,
     reason,
     amount,
     pin,
@@ -485,6 +487,7 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
     !bank_name ||
     !account_name ||
     !account_number ||
+    !routing_number_aba ||
     !amount ||
     !pin
   ) {
@@ -569,16 +572,17 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
 
                     db.query(
                       `INSERT INTO transfers
-                        (user_id, transfer_type, from_account, bank_name, account_name, account_number, reason,
+                        (user_id, transfer_type, from_account, bank_name, account_name, account_number, routing_number_aba, reason,
                          amount, fee, total_amount, status, otp_status, otp_verified_at, confirmed_at)
                        VALUES
-                        (?, 'local', ?, ?, ?, ?, ?, ?, ?, ?, 'completed', 'verified', NOW(), NOW())`,
+                        (?, 'local', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', 'verified', NOW(), NOW())`,
                       [
                         userId,
                         fromAccount,
                         bank_name,
                         account_name,
                         account_number,
+                        routing_number_aba,
                         reason || null,
                         amt,
                         fee,
@@ -620,11 +624,11 @@ router.post("/transfer/local/initiate", authenticateToken, (req, res) => {
 
               db.query(
                 `INSERT INTO transfers
-                  (user_id, transfer_type, from_account, bank_name, account_name, account_number, reason,
+                  (user_id, transfer_type, from_account, bank_name, account_name, account_number, routing_number_aba, reason,
                    amount, fee, total_amount, status, otp_status)
                  VALUES
-                  (?, 'local', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_otp')`,
-                [userId, fromAccount, bank_name, account_name, account_number, reason || null, amt, fee, total, initialStatus],
+                  (?, 'local', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_otp')`,
+                [userId, fromAccount, bank_name, account_name, account_number, routing_number_aba, reason || null, amt, fee, total, initialStatus],
                 (err3, insertResult) => {
                   if (err3) {
                     return res.status(500).json({ error: "Transfer initiation failed", details: String(err3) });
@@ -985,6 +989,8 @@ router.get('/transfer/history/local', authenticateToken, (req, res) => {
       t.bank_name,
       t.account_name,
       t.account_number,
+      t.routing_number_aba,
+      t.routine_number,
       t.reason,
       t.amount,
       t.fee,
@@ -1012,6 +1018,7 @@ router.get('/transfer/history/local', authenticateToken, (req, res) => {
       bank_name: t.bank_name,
       account_name: t.account_name,
       account_number: t.account_number,
+      routing_number_aba: t.routing_number_aba || t.routine_number,
       reason: t.reason,
       amount: `${t.currency_sign}${parseFloat(t.amount).toFixed(2)}`,
       fee: `${t.currency_sign}${parseFloat(t.fee).toFixed(2)}`,
@@ -1034,6 +1041,9 @@ router.post('/transfer/wire', authenticateToken, async (req, res) => {
     account_number,
     bank_country,
     routine_number,
+    swift_bic_number,
+    intermediary_routing_number_aba,
+    intermediary_bank_name,
     reason,
     imf_code,
     cot_code,
@@ -1041,11 +1051,12 @@ router.post('/transfer/wire', authenticateToken, async (req, res) => {
     amount,
     pin
   } = req.body;
+  const swiftBicNumber = swift_bic_number || routine_number;
 
   // Basic non-code fields must always be present
   if (
     !from_account || !bank_name || !account_name || !account_number ||
-    !bank_country || !routine_number || !amount || !pin || !reason
+    !bank_country || !swiftBicNumber || !amount || !pin || !reason
   ) {
     return res.status(400).json({ error: 'Missing required fields (excluding codes). PIN and reason are required.' });
   }
@@ -1130,8 +1141,9 @@ router.post('/transfer/wire', authenticateToken, async (req, res) => {
     // 5) Insert transfer
     await db.promise().query(
       `INSERT INTO transfers 
-        (user_id, transfer_type, from_account, bank_name, account_name, account_number, bank_country, routine_number, reason, imf_code, cot_code, tax_code, amount, fee, status) 
-       VALUES (?, 'wire', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'processing')`,
+        (user_id, transfer_type, from_account, bank_name, account_name, account_number, bank_country, swift_bic_number,
+         intermediary_routing_number_aba, intermediary_bank_name, routine_number, reason, imf_code, cot_code, tax_code, amount, fee, status)
+       VALUES (?, 'wire', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'processing')`,
       [
         userId,
         from_account,
@@ -1139,7 +1151,10 @@ router.post('/transfer/wire', authenticateToken, async (req, res) => {
         account_name,
         account_number,
         bank_country,
-        routine_number,
+        swiftBicNumber,
+        intermediary_routing_number_aba || null,
+        intermediary_bank_name || null,
+        routine_number || null,
         reason,
         // Even if disabled, store whatever was provided (or NULL) for audit
         imf_code || null,
@@ -1183,6 +1198,9 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
     account_number,
     bank_country,
     routine_number,
+    swift_bic_number,
+    intermediary_routing_number_aba,
+    intermediary_bank_name,
     reason,
     imf_code,
     cot_code,
@@ -1190,6 +1208,7 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
     amount,
     pin,
   } = req.body || {};
+  const swiftBicNumber = swift_bic_number || routine_number;
 
   if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
@@ -1200,7 +1219,7 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
     !account_name ||
     !account_number ||
     !bank_country ||
-    !routine_number ||
+    !swiftBicNumber ||
     !amount ||
     !pin ||
     !reason
@@ -1323,10 +1342,11 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
                           db.query(
                             `INSERT INTO transfers
                               (user_id, transfer_type, from_account, bank_name, account_name, account_number,
-                               bank_country, routine_number, reason, imf_code, cot_code, tax_code,
+                               bank_country, swift_bic_number, intermediary_routing_number_aba, intermediary_bank_name,
+                               routine_number, reason, imf_code, cot_code, tax_code,
                                amount, fee, total_amount, status, otp_status, otp_verified_at, confirmed_at)
                              VALUES
-                              (?, 'wire', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', 'verified', NOW(), NOW())`,
+                              (?, 'wire', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', 'verified', NOW(), NOW())`,
                             [
                               userId,
                               fromAccount,
@@ -1334,7 +1354,10 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
                               account_name,
                               account_number,
                               bank_country,
-                              routine_number,
+                              swiftBicNumber,
+                              intermediary_routing_number_aba || null,
+                              intermediary_bank_name || null,
+                              routine_number || null,
                               reason,
                               imf_code || null,
                               cot_code || null,
@@ -1386,10 +1409,11 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
                     db.query(
                       `INSERT INTO transfers
                         (user_id, transfer_type, from_account, bank_name, account_name, account_number,
-                         bank_country, routine_number, reason, imf_code, cot_code, tax_code,
+                         bank_country, swift_bic_number, intermediary_routing_number_aba, intermediary_bank_name,
+                         routine_number, reason, imf_code, cot_code, tax_code,
                          amount, fee, total_amount, status, otp_status)
                        VALUES
-                        (?, 'wire', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_otp')`,
+                        (?, 'wire', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_otp')`,
                       [
                         userId,
                         fromAccount,
@@ -1397,7 +1421,10 @@ router.post("/transfer/wire/initiate", authenticateToken, (req, res) => {
                         account_name,
                         account_number,
                         bank_country,
-                        routine_number,
+                        swiftBicNumber,
+                        intermediary_routing_number_aba || null,
+                        intermediary_bank_name || null,
+                        routine_number || null,
                         reason,
                         imf_code || null,
                         cot_code || null,
@@ -1710,7 +1737,11 @@ router.get('/transfer/history/wire', authenticateToken, async (req, res) => {
         t.account_name,
         t.account_number,
         t.bank_country,
+        t.swift_bic_number,
+        t.intermediary_routing_number_aba,
+        t.intermediary_bank_name,
         t.routine_number,
+        t.routing_number_aba,
         t.reason,
         t.amount,
         t.fee,
@@ -1733,6 +1764,10 @@ router.get('/transfer/history/wire', authenticateToken, async (req, res) => {
       account_name: row.account_name,
       account_number: row.account_number,
       bank_country: row.bank_country,
+      swift_bic_number: row.swift_bic_number || row.routine_number,
+      intermediary_routing_number_aba: row.intermediary_routing_number_aba,
+      intermediary_bank_name: row.intermediary_bank_name,
+      routing_number_aba: row.routing_number_aba,
       routine_number: row.routine_number,
       reason: row.reason,
       amount: `${row.currency_sign}${parseFloat(row.amount).toFixed(2)}`,
@@ -1795,7 +1830,8 @@ router.get('/transfer/history/:id', authenticateToken, (req, res) => {
   const query = `
     SELECT 
       t.id, t.transfer_type, t.from_account, t.bank_name, t.account_name,
-      t.account_number, t.bank_country, t.routine_number, t.reason,
+      t.account_number, t.bank_country, t.swift_bic_number, t.intermediary_routing_number_aba,
+      t.intermediary_bank_name, t.routing_number_aba, t.routine_number, t.reason,
       t.amount, t.fee, t.status, t.created_at, u.currency_sign
     FROM transfers t
     JOIN users u ON t.user_id = u.id
@@ -1835,7 +1871,11 @@ router.get('/transfer/history/:id', authenticateToken, (req, res) => {
     // Append wire-specific fields if type is 'wire'
     if (t.transfer_type === 'wire') {
       baseTransfer.bank_country = t.bank_country;
-      baseTransfer.routine_number = t.routine_number;
+      baseTransfer.swift_bic_number = t.swift_bic_number || t.routine_number;
+      baseTransfer.intermediary_routing_number_aba = t.intermediary_routing_number_aba;
+      baseTransfer.intermediary_bank_name = t.intermediary_bank_name;
+    } else if (t.transfer_type === 'local') {
+      baseTransfer.routing_number_aba = t.routing_number_aba || t.routine_number;
     }
 
     res.json({ transfer: baseTransfer });

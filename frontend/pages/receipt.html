@@ -209,13 +209,21 @@
                 <span class="text-gray-600 text-sm">Bank Name</span>
                 <span id="bankName" class="font-semibold text-gray-900 text-sm">-</span>
               </div>
-              <div class="flex justify-between items-center py-2 border-b border-gray-200">
+              <div id="bankCountryRow" class="flex justify-between items-center py-2 border-b border-gray-200">
                 <span class="text-gray-600 text-sm">Bank Country</span>
                 <span id="bankCountry" class="font-semibold text-gray-900 text-sm">-</span>
               </div>
               <div class="flex justify-between items-center py-2 border-b border-gray-200">
-                <span class="text-gray-600 text-sm">Routing Number</span>
+                <span id="bankCodeLabel" class="text-gray-600 text-sm">Routing Number / ABA</span>
                 <span id="routingNumber" class="font-mono font-semibold text-gray-900 text-sm">-</span>
+              </div>
+              <div id="intermediaryRoutingRow" class="hidden flex justify-between items-center py-2 border-b border-gray-200">
+                <span class="text-gray-600 text-sm">Intermediary Routing Number / ABA</span>
+                <span id="intermediaryRoutingNumber" class="font-mono font-semibold text-gray-900 text-sm">-</span>
+              </div>
+              <div id="intermediaryBankRow" class="hidden flex justify-between items-center py-2 border-b border-gray-200">
+                <span class="text-gray-600 text-sm">Intermediary Bank</span>
+                <span id="intermediaryBankName" class="font-semibold text-gray-900 text-sm">-</span>
               </div>
               <div class="flex justify-between items-start py-2">
                 <span class="text-gray-600 text-sm">Transfer Reason</span>
@@ -445,7 +453,16 @@
       document.getElementById("accountNumber").textContent = transferData.account_number || "-";
       document.getElementById("bankName").textContent = transferData.bank_name || "-";
       document.getElementById("bankCountry").textContent = transferData.bank_country || "-";
-      document.getElementById("routingNumber").textContent = transferData.routine_number || "-";
+      const isWireTransfer = transferData.transfer_type === "wire";
+      document.getElementById("bankCountryRow").classList.toggle("hidden", !isWireTransfer);
+      document.getElementById("bankCodeLabel").textContent = isWireTransfer ? "SWIFT/BIC Code" : "Routing Number / ABA";
+      document.getElementById("routingNumber").textContent = isWireTransfer
+        ? transferData.swift_bic_number || transferData.routine_number || "-"
+        : transferData.routing_number_aba || "-";
+      document.getElementById("intermediaryRoutingNumber").textContent = transferData.intermediary_routing_number_aba || "-";
+      document.getElementById("intermediaryBankName").textContent = transferData.intermediary_bank_name || "-";
+      document.getElementById("intermediaryRoutingRow").classList.toggle("hidden", !isWireTransfer || !transferData.intermediary_routing_number_aba);
+      document.getElementById("intermediaryBankRow").classList.toggle("hidden", !isWireTransfer || !transferData.intermediary_bank_name);
       document.getElementById("reason").textContent = transferData.reason || "-";
 
       // optional: clear after show

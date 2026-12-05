@@ -323,7 +323,7 @@
 
         <div class="grid md:grid-cols-2 gap-4 md:gap-6">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Account Name</label>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Beneficiary Name (Recipient)</label>
             <input type="text" id="accountName" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="John Doe">
           </div>
           <div>
@@ -334,7 +334,7 @@
 
         <div class="grid md:grid-cols-2 gap-4 md:gap-6">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Bank Name</label>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Receiving Bank Name</label>
             <input type="text" id="bankName" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="Recipient bank name">
           </div>
           <div>
@@ -345,8 +345,19 @@
 
         <div class="grid md:grid-cols-2 gap-4 md:gap-6">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Routing Number / Bank Code</label>
-            <input type="text" id="routingNumber" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="e.g., 026009593">
+            <label class="block text-sm font-medium text-gray-700 mb-2">SWIFT/BIC Code</label>
+            <input type="text" id="swiftBicNumber" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="e.g., BOFAUS3N">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Routing Number / ABA (Intermediary Bank)</label>
+            <input type="text" id="intermediaryRoutingNumber" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="Optional">
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4 md:gap-6">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Intermediary Bank (if required)</label>
+            <input type="text" id="intermediaryBankName" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="Intermediary bank name">
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">Amount</label>
@@ -611,7 +622,9 @@
     const draftStorageKey = `wireTransferDrafts:${user.id || "guest"}`;
     const wireFormFields = {
       from_account: "fromAccount", account_name: "accountName", account_number: "accountNumber",
-      bank_name: "bankName", bank_country: "bankCountry", routine_number: "routingNumber",
+      bank_name: "bankName", bank_country: "bankCountry", swift_bic_number: "swiftBicNumber",
+      intermediary_routing_number_aba: "intermediaryRoutingNumber",
+      intermediary_bank_name: "intermediaryBankName",
       amount: "amount", reason: "reason", imf_code: "imfCode", cot_code: "cotCode", tax_code: "taxCode"
     };
 
@@ -667,6 +680,9 @@
         const field = document.getElementById(fieldId);
         if (field && draft.data[key] !== undefined) field.value = draft.data[key];
       });
+      if (draft.data.swift_bic_number === undefined && draft.data.routine_number !== undefined) {
+        document.getElementById("swiftBicNumber").value = draft.data.routine_number;
+      }
       transferFormData = null;
       persistWireAutosave();
       document.getElementById("wireTransferForm").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -701,6 +717,9 @@
           const field = document.getElementById(id);
           if (field && saved.data[key] !== undefined) field.value = saved.data[key];
         });
+        if (saved.data.swift_bic_number === undefined && saved.data.routine_number !== undefined) {
+          document.getElementById("swiftBicNumber").value = saved.data.routine_number;
+        }
       } catch {}
     }
 
@@ -1081,7 +1100,9 @@
         account_number: document.getElementById("accountNumber").value,
         bank_name: document.getElementById("bankName").value,
         bank_country: document.getElementById("bankCountry").value,
-        routine_number: document.getElementById("routingNumber").value,
+        swift_bic_number: document.getElementById("swiftBicNumber").value,
+        intermediary_routing_number_aba: document.getElementById("intermediaryRoutingNumber").value,
+        intermediary_bank_name: document.getElementById("intermediaryBankName").value,
         amount: parseFloat(document.getElementById("amount").value),
         reason: document.getElementById("reason").value,
         imf_code: String(document.getElementById("imfCode")?.value || "").trim() || undefined,
