@@ -106,7 +106,7 @@
       <div class="md:col-span-2 glass-dark rounded-2xl p-6 shadow-lg cursor-pointer transition-all hover:shadow-xl" id="balanceCard">
         <div class="flex justify-between items-start mb-4">
           <div>
-            <p class="text-sm text-gray-600 mb-1" id="balanceLabel">Current Balance</p>
+            <p class="text-sm text-gray-600 mb-1" id="balanceLabel">Checking Balance</p>
             <p id="balanceAmount" class="text-3xl font-bold text-primary">$0.00</p>
           </div>
           <button id="switchAccountBtn" class="glass px-4 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-white/80 transition-all">
@@ -622,7 +622,7 @@
       const switchBtn = document.getElementById("switchAccountBtn");
 
       if (currentAccountType === "current") {
-        balanceLabel.textContent = "Current Balance";
+        balanceLabel.textContent = "Checking Balance";
         balanceAmount.textContent = isBalanceVisible ? `${currencySign}${actualCurrentBalance.toFixed(2)}` : "••••••";
         switchBtn.textContent = "Switch to Savings";
       } else {

@@ -476,7 +476,7 @@
                         </label>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium mb-2">Current Balance</label>
+                        <label class="block text-sm font-medium mb-2">Checking Balance</label>
                         <input type="number" step="0.01" id="editCurrentBalance" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-red-500">
                     </div>
                     <div>
@@ -1024,7 +1024,7 @@
                             <div><strong>Currency:</strong> ${user.currency_sign}</div>
                             <div><strong>Checking Account:</strong> ${user.c_account_number || 'N/A'}</div>
                             <div><strong>Savings Account:</strong> ${user.s_account_number || 'N/A'}</div>
-                            <div><strong>Current Balance:</strong> ${user.currency_sign}${formatNumber(user.current_balance)}</div>
+                            <div><strong>Checking Balance:</strong> ${user.currency_sign}${formatNumber(user.current_balance)}</div>
                             <div><strong>Savings Balance:</strong> ${user.currency_sign}${formatNumber(user.savings_balance)}</div>
                             <div><strong>Loan Balance:</strong> ${user.currency_sign}${formatNumber(user.loan_balance)}</div>
                             <div><strong>Email Verified:</strong> ${user.email_verified ? 'Yes' : 'No'}</div>
