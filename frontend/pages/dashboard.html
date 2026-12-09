@@ -543,6 +543,7 @@
 
         let cardCVVValue = '•••';
         let cardNumberValue = '';
+        let cardExpiryValue = 'MM/YY';
         let areCardDetailsVisible = false;
         let allWireTransactions = [];
         let allLocalTransactions = [];
@@ -886,10 +887,10 @@
                     const cardIsApproved = String(card.status || '').trim().toLowerCase() === 'approved';
                     
                     cardNumberValue = card.card_number || '';
+                    cardExpiryValue = card.expiry_date || 'MM/YY';
                     areCardDetailsVisible = false;
                     updateCardDetailsVisibility();
                     cardHolderEl.textContent = card.card_holder_name || 'Card Holder Name';
-                    cardExpiryEl.textContent = card.expiry_date || 'MM/YY';
                     setCardStatus(cardIsApproved, cardIsApproved ? 'Active' : 'Not approved');
                     cardCVVValue = card.cvv || '•••';
                     document.getElementById('cardCVV').textContent = '•••';
@@ -929,14 +930,14 @@
         }
 
         function maskCardNumber(number) {
-            let digitIndex = 0;
-            return String(number || '').replace(/\d/g, digit => digitIndex++ < 10 ? '•' : digit);
+            return String(number || '').replace(/\d/g, '•');
         }
 
         function updateCardDetailsVisibility() {
             document.getElementById('cardNumber').textContent = areCardDetailsVisible
                 ? (cardNumberValue || '•••• •••• •••• ••••')
                 : (maskCardNumber(cardNumberValue) || '•••• •••• •••• ••••');
+            document.getElementById('cardExpiry').textContent = areCardDetailsVisible ? cardExpiryValue : '••/••';
             document.getElementById('cardCVV').textContent = areCardDetailsVisible ? cardCVVValue : '•••';
             const toggleCardDetailsButton = document.getElementById('toggleCVV');
             toggleCardDetailsButton.setAttribute('aria-label', areCardDetailsVisible ? 'Hide card details' : 'Show card details');
