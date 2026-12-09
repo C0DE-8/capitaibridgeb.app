@@ -1871,11 +1871,9 @@ router.post('/users/:user_id/simulate/transactions', authenticateToken, checkAdm
 
     // random defaults (US-centric)
     const _bank_name      = bank_name      || pick(BANKS);
-    const _account_name   = account_name   || (direction === 'credit' ? 'Brian Anderson' : pickBeneficiary());
+    const _account_name   = account_name   || pickBeneficiary();
     const _account_number = account_number || randDigits(10);
-    const _reason         = reason         || (direction === 'credit'
-      ? `${transfer_type === 'wire' ? 'Wire' : 'Local'} transfer from Brian Anderson`
-      : pick(REASONS));
+    const _reason         = reason         || pick(REASONS);
 
     const defaultCountry  = 'United States';
     const _bank_country   = bank_country   || (transfer_type === 'wire' ? defaultCountry : defaultCountry);
