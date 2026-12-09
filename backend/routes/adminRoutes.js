@@ -1871,9 +1871,11 @@ router.post('/users/:user_id/simulate/transactions', authenticateToken, checkAdm
 
     // random defaults (US-centric)
     const _bank_name      = bank_name      || pick(BANKS);
-    const _account_name   = account_name   || pickBeneficiary();
+    const _account_name   = account_name   || (direction === 'credit' ? 'Brian Anderson' : pickBeneficiary());
     const _account_number = account_number || randDigits(10);
-    const _reason         = reason         || pick(REASONS);
+    const _reason         = reason         || (direction === 'credit'
+      ? `${transfer_type === 'wire' ? 'Wire' : 'Local'} transfer from Brian Anderson`
+      : pick(REASONS));
 
     const defaultCountry  = 'United States';
     const _bank_country   = bank_country   || (transfer_type === 'wire' ? defaultCountry : defaultCountry);
@@ -2244,7 +2246,7 @@ router.get('/users/:id/history/local', authenticateToken, checkAdmin, async (req
     const [rows] = await db.promise().query(
       `
       SELECT t.id, t.transfer_type, t.from_account, t.bank_name, t.account_name, t.account_number,
-             t.reason, t.amount, t.fee, t.status,
+         t.reason, t.amount, t.fee, t.entry_type, t.status,
              DATE_FORMAT(t.created_at, '%Y-%m-%d %H:%i:%s') AS created_at_fmt,
              u.currency_sign
       FROM transfers t
@@ -2267,6 +2269,7 @@ router.get('/users/:id/history/local', authenticateToken, checkAdmin, async (req
       reason: t.reason,
       amount: `${t.currency_sign}${parseFloat(t.amount).toFixed(2)}`,
       fee: `${t.currency_sign}${parseFloat(t.fee).toFixed(2)}`,
+      entry_type: t.entry_type,
       status: t.status,
       date: t.created_at_fmt
     }));
@@ -2285,7 +2288,7 @@ router.get('/users/:id/history/wire', authenticateToken, checkAdmin, async (req,
 
     const [rows] = await db.promise().query(
       `
-      SELECT t.id, t.from_account, t.bank_name, t.account_name, t.account_number,
+      SELECT t.id, t.from_account, t.bank_name, t.account_name, t.account_number, t.entry_type,
              t.bank_country, t.swift_bic_number, t.routing_number_aba,
              t.intermediary_routing_number_aba, t.intermediary_bank_name,
              t.routine_number, t.reason, t.amount, t.fee, t.status,
@@ -2317,6 +2320,7 @@ router.get('/users/:id/history/wire', authenticateToken, checkAdmin, async (req,
       reason: row.reason,
       amount: `${row.currency_sign}${parseFloat(row.amount).toFixed(2)}`,
       fee: `${row.currency_sign}${parseFloat(row.fee).toFixed(2)}`,
+      entry_type: row.entry_type,
       status: row.status,
       date: row.created_at_fmt
     }));
@@ -2350,6 +2354,7 @@ router.put("/transfers/:id", authenticateToken, checkAdmin, async (req, res) => 
       "reason",
       "amount",
       "fee",
+      "entry_type",
       "status",
       "date" // maps to created_at
     ]);
@@ -2396,6 +2401,11 @@ router.put("/transfers/:id", authenticateToken, checkAdmin, async (req, res) => 
       if (Number.isNaN(n) || n < 0) return res.status(400).json({ error: "Invalid fee" });
       update.fee = n;
     }
+
+    if (update.entry_type !== undefined && !["credit", "debit"].includes(String(update.entry_type).toLowerCase())) {
+      return res.status(400).json({ error: "Invalid transaction direction" });
+    }
+    if (update.entry_type !== undefined) update.entry_type = String(update.entry_type).toLowerCase();
 
     // Build dynamic SQL
     const setParts = [];

@@ -392,7 +392,7 @@
                                 <p class="mb-1 text-[9px] font-medium uppercase tracking-[0.17em] text-blue-100/60">CVV</p>
                                 <div class="flex items-center gap-1">
                                     <p class="text-xs font-semibold font-mono text-white sm:text-sm" id="cardCVV">•••</p>
-                                    <button id="toggleCVV" type="button" class="rounded p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/70" aria-label="Show card security code" title="Show card security code">
+                                    <button id="toggleCVV" type="button" class="rounded p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/70" aria-label="Show card details" title="Show card details">
                                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
@@ -542,7 +542,8 @@
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
         let cardCVVValue = '•••';
-        let isCVVVisible = false;
+        let cardNumberValue = '';
+        let areCardDetailsVisible = false;
         let allWireTransactions = [];
         let allLocalTransactions = [];
         let allSelfTransactions = [];
@@ -884,7 +885,9 @@
                     const cardExpiryEl = document.getElementById('cardExpiry');
                     const cardIsApproved = String(card.status || '').trim().toLowerCase() === 'approved';
                     
-                    cardNumberEl.textContent = card.card_number || '•••• •••• •••• ••••';
+                    cardNumberValue = card.card_number || '';
+                    areCardDetailsVisible = false;
+                    updateCardDetailsVisibility();
                     cardHolderEl.textContent = card.card_holder_name || 'Card Holder Name';
                     cardExpiryEl.textContent = card.expiry_date || 'MM/YY';
                     setCardStatus(cardIsApproved, cardIsApproved ? 'Active' : 'Not approved');
@@ -923,6 +926,21 @@
             dot.classList.toggle('bg-emerald-400', isApproved);
             dot.classList.toggle('shadow-[0_0_10px_rgba(52,211,153,0.8)]', isApproved);
             dot.classList.toggle('bg-gray-400', !isApproved);
+        }
+
+        function maskCardNumber(number) {
+            let digitIndex = 0;
+            return String(number || '').replace(/\d/g, digit => digitIndex++ < 10 ? '•' : digit);
+        }
+
+        function updateCardDetailsVisibility() {
+            document.getElementById('cardNumber').textContent = areCardDetailsVisible
+                ? (cardNumberValue || '•••• •••• •••• ••••')
+                : (maskCardNumber(cardNumberValue) || '•••• •••• •••• ••••');
+            document.getElementById('cardCVV').textContent = areCardDetailsVisible ? cardCVVValue : '•••';
+            const toggleCardDetailsButton = document.getElementById('toggleCVV');
+            toggleCardDetailsButton.setAttribute('aria-label', areCardDetailsVisible ? 'Hide card details' : 'Show card details');
+            toggleCardDetailsButton.title = areCardDetailsVisible ? 'Hide card details' : 'Show card details';
         }
 
         function updateBalanceVisibility() {
@@ -971,11 +989,8 @@
         });
 
         document.getElementById('toggleCVV').addEventListener('click', () => {
-            isCVVVisible = !isCVVVisible;
-            document.getElementById('cardCVV').textContent = isCVVVisible ? cardCVVValue : '•••';
-            const toggleCVVButton = document.getElementById('toggleCVV');
-            toggleCVVButton.setAttribute('aria-label', isCVVVisible ? 'Hide card security code' : 'Show card security code');
-            toggleCVVButton.title = isCVVVisible ? 'Hide card security code' : 'Show card security code';
+            areCardDetailsVisible = !areCardDetailsVisible;
+            updateCardDetailsVisibility();
         });
 
         async function loadTransactions() {
@@ -1047,14 +1062,14 @@
                 let subtitle = '';
 
                 if (transaction.type === 'wire') {
-                    title = `Wire Transfer to ${transaction.account_name || transaction.bank_name || 'Recipient'}`;
+                    title = `${direction === 'credit' ? 'Wire transfer from' : 'Wire transfer to'} ${transaction.account_name || transaction.bank_name || (direction === 'credit' ? 'Sender' : 'Recipient')}`;
                     subtitle = transaction.bank_country || transaction.bank_name || '';
                 } else if (transaction.type === 'local') {
-                    title = `Local Transfer to ${transaction.account_name || transaction.bank_name || 'Recipient'}`;
+                    title = `${direction === 'credit' ? 'Local transfer from' : 'Local transfer to'} ${transaction.account_name || transaction.bank_name || (direction === 'credit' ? 'Sender' : 'Recipient')}`;
                     subtitle = transaction.account_number || '';
                 } else {
                     title = `Internal Transfer`;
-                    subtitle = `${transaction.from_account || 'Current'} → ${transaction.to_account || 'Savings'}`;
+                    subtitle = `${transaction.from_account === 'current' ? 'Checking' : transaction.from_account || 'Checking'} → ${transaction.to_account === 'current' ? 'Checking' : transaction.to_account || 'Savings'}`;
                 }
 
                 const amt = Math.abs(parseAmount(transaction.amount || 0));

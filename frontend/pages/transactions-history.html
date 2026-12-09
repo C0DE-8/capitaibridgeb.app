@@ -299,7 +299,7 @@
         tx.to_account_type || tx.to_type || tx.to || tx.to_account || tx.destination_account || "";
 
       const clean = (v) => String(v || "").toLowerCase().includes("sav") ? "Savings" :
-                           String(v || "").toLowerCase().includes("cur") ? "Current" : "";
+                           String(v || "").toLowerCase().includes("cur") ? "Checking" : "";
 
       const fromLabel = clean(from);
       const toLabel = clean(to);

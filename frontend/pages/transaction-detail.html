@@ -240,7 +240,7 @@
             document.getElementById('transactionDate').textContent = t.date;
             document.getElementById('transactionType').textContent = `${t.type.toUpperCase()} Transfer`;
             document.getElementById('transactionId').textContent = t.reference || `#${t.id}`;
-            document.getElementById('fromAccount').textContent = t.from_account === 'current' ? 'Current Account' : 'Savings Account';
+            document.getElementById('fromAccount').textContent = t.from_account === 'current' ? 'Checking Account' : 'Savings Account';
             
             if (t.fee) {
                 const rawFee = t.fee.replace(/[^0-9.-]/g, '');
@@ -264,7 +264,7 @@
                 recipientHTML = `
                     <div>
                         <p class="text-xs text-gray-500">To Account</p>
-                        <p class="font-semibold text-gray-900">${t.to_account === 'current' ? 'Current Account' : 'Savings Account'}</p>
+                        <p class="font-semibold text-gray-900">${t.to_account === 'current' ? 'Checking Account' : 'Savings Account'}</p>
                     </div>
                 `;
             } else {
