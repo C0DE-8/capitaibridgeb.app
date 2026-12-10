@@ -4,7 +4,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin • Transfer OTP & Confirm Settings</title>
+    <title>Admin • Transfer OTP Settings</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
@@ -163,9 +163,9 @@
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div class="flex items-center justify-between gap-4 mb-6">
         <div>
-          <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Transfer Security Settings</h2>
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Transfer OTP Settings</h2>
           <p class="text-sm text-gray-600 dark:text-gray-400">
-            Control OTP requirements and admin confirmation for transfers.
+            Control OTP requirements. Transfers are marked Completed immediately when OTP is off, or after successful verification when required. Admins can change statuses in Transfer Management.
           </p>
         </div>
 
@@ -190,7 +190,7 @@
             <div>
               <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Local Transfer</h3>
               <p class="text-sm text-gray-600 dark:text-gray-400">
-                OTP enforcement + admin confirmation for local transfers.
+                If OTP is required, local transfers stay Processing until the code is verified.
               </p>
             </div>
             <span
@@ -227,7 +227,10 @@
           <!-- Toggle: Local Admin Confirm -->
           <div class="flex items-center justify-between gap-4 py-4 border-t border-gray-100 dark:border-gray-700">
             <div>
-              <p class="font-medium text-gray-900 dark:text-gray-100">Admin Confirmation</p>
+              <p class="font-medium text-gray-900 dark:text-gray-100">Legacy Admin Confirmation Flag</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                This legacy flag does not control transfer status. Admins can update statuses in Transfer Management.
+              </p>
               <p class="text-xs text-gray-500 dark:text-gray-400">
                 Uses:
                 <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-700"
@@ -241,7 +244,7 @@
               <button
                 id="localAdminToggle"
                 class="relative inline-flex h-8 w-14 items-center rounded-full transition-colors bg-gray-300 dark:bg-gray-600"
-                aria-label="Toggle Local Admin Confirm"
+                aria-label="Toggle legacy local admin confirmation flag"
               >
                 <span
                   id="localAdminKnob"
@@ -267,7 +270,7 @@
             <div>
               <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Wire Transfer</h3>
               <p class="text-sm text-gray-600 dark:text-gray-400">
-                OTP enforcement + admin confirmation for wire transfers.
+                If OTP is required, wire transfers stay Processing until the code is verified.
               </p>
             </div>
             <span
@@ -307,7 +310,10 @@
           <!-- Toggle: Wire Admin Confirm -->
           <div class="flex items-center justify-between gap-4 py-4 border-t border-gray-100 dark:border-gray-700">
             <div>
-              <p class="font-medium text-gray-900 dark:text-gray-100">Admin Confirmation</p>
+              <p class="font-medium text-gray-900 dark:text-gray-100">Legacy Admin Confirmation Flag</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                This legacy flag does not control transfer status. Admins can update statuses in Transfer Management.
+              </p>
               <p class="text-xs text-gray-500 dark:text-gray-400">
                 Uses:
                 <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-700"
@@ -321,7 +327,7 @@
               <button
                 id="wireAdminToggle"
                 class="relative inline-flex h-8 w-14 items-center rounded-full transition-colors bg-gray-300 dark:bg-gray-600"
-                aria-label="Toggle Wire Admin Confirm"
+                aria-label="Toggle legacy wire admin confirmation flag"
               >
                 <span
                   id="wireAdminKnob"

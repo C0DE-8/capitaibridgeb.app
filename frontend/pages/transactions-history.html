@@ -145,7 +145,7 @@
       currentAccountType = currentAccountType === "current" ? "savings" : "current";
       if (currentAccountType === "current") {
         document.getElementById("accountNumber").textContent = accountData.c_account_number || "N/A";
-        document.getElementById("accountType").textContent = "(Current)";
+        document.getElementById("accountType").textContent = "(Checking)";
       } else {
         document.getElementById("accountNumber").textContent = accountData.s_account_number || "N/A";
         document.getElementById("accountType").textContent = "(Savings)";
@@ -162,7 +162,7 @@
         document.getElementById("userName").textContent = userData.full_name || userData.username || "User";
         document.getElementById("userEmail").textContent = userData.email || "";
         document.getElementById("accountNumber").textContent = userData.c_account_number || "N/A";
-        document.getElementById("accountType").textContent = "(Current)";
+        document.getElementById("accountType").textContent = "(Checking)";
         document.getElementById("accountStatus").textContent = userData.acct_status || "Active";
 
         const profileImageUrl = userData.profile_image_url
@@ -328,11 +328,12 @@
           Self: "bg-purple-100 text-purple-800",
         }[tx.uiType] || "bg-gray-100 text-gray-800";
 
-        const status = (tx.status || "").toLowerCase();
+        const rawStatus = (tx.status || "").toLowerCase();
+        const status = rawStatus === "pending_admin" ? "processing" : rawStatus;
         const statusColor = {
           completed: "bg-green-100 text-green-800",
           pending: "bg-yellow-100 text-yellow-800",
-          processing: "bg-green-100 text-green-900",
+          processing: "bg-yellow-100 text-yellow-800",
           failed: "bg-red-100 text-red-800",
         }[status] || "bg-gray-100 text-gray-800";
 
@@ -403,7 +404,7 @@
 
                 ${tx.status ? `
                   <span class="inline-block px-2 py-1 text-xs rounded-full ${statusColor}">
-                    ${tx.status}
+                    ${status}
                   </span>
                 ` : ""}
               </div>

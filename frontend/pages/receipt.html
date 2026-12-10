@@ -304,8 +304,7 @@
 
     function normalizeStatus(status) {
       const s = String(status || "pending").toLowerCase();
-      // ✅ never show pending_admin to user
-      if (s === "pending_admin") return "pending";
+      if (s === "pending_admin") return "processing";
       return s;
     }
 
@@ -378,15 +377,17 @@
       } else if (status === "pending" || status === "processing") {
         statusBadge.classList.add("bg-yellow-100", "text-yellow-800");
         statusDot.classList.add("bg-yellow-500");
-        statusText.textContent = "Pending";
-        statusDetail.innerHTML = '<span class="text-yellow-700 font-semibold">Pending</span>';
+        const statusLabel = status === "processing" ? "Processing" : "Pending";
+        statusText.textContent = statusLabel;
+        statusDetail.innerHTML = `<span class="text-yellow-700 font-semibold">${statusLabel}</span>`;
 
         headlineText.textContent = "Transfer Submitted";
         headlineSub.textContent = "Your wire transfer has been submitted successfully.";
 
         statusInfoBox.classList.add("bg-yellow-50", "border-yellow-500");
-        statusMessage.textContent =
-          "Your transfer is pending and currently being processed. Please check back later for updates.";
+        statusMessage.textContent = status === "processing"
+          ? "Your transfer is being processed. Check your transaction history for status updates."
+          : "Your transfer is pending. Check your transaction history for status updates.";
 
         // Icon for pending (clock)
         statusIcon.className = "w-8 h-8 md:w-10 md:h-10 text-yellow-500";

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Confirmation Settings - SecureBank Admin</title>
+  <title>Legacy Transfer Settings - SecureBank Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <script src="../api.js"></script>
@@ -50,7 +50,7 @@
           <div class="hidden md:flex space-x-1">
             <a href="admin-dashboard.html" class="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg font-medium transition-colors">Dashboard</a>
             <a href="transfer-management.html" class="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg font-medium transition-colors">Transfers</a>
-            <a href="admin-transfer-admin-confirm-settings.html" class="px-4 py-2 text-white bg-primary dark:bg-red-600 rounded-lg font-medium transition-colors">Admin Confirm</a>
+            <a href="admin-transfer-admin-confirm-settings.html" class="px-4 py-2 text-white bg-primary dark:bg-red-600 rounded-lg font-medium transition-colors">Legacy Confirm</a>
           </div>
         </div>
 
@@ -89,7 +89,7 @@
       <div class="px-4 py-3 space-y-2">
         <a href="admin-dashboard.html" class="block px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg font-medium">Dashboard</a>
         <a href="transfer-management.html" class="block px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg font-medium">Transfers</a>
-        <a href="admin-transfer-admin-confirm-settings.html" class="block px-4 py-2 text-white bg-primary dark:bg-red-600 rounded-lg font-medium">Admin Confirm</a>
+        <a href="admin-transfer-admin-confirm-settings.html" class="block px-4 py-2 text-white bg-primary dark:bg-red-600 rounded-lg font-medium">Legacy Confirm</a>
 
         <div class="pt-2 border-t border-gray-200 dark:border-gray-700">
           <p class="px-4 py-1 text-sm font-medium text-gray-900 dark:text-gray-100" id="adminNameMobile">Admin</p>
@@ -105,10 +105,9 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
       <div>
-        <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">Admin Confirmation Settings</h2>
+        <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">Legacy Confirmation Settings</h2>
         <p class="text-sm text-gray-600 dark:text-gray-300 mt-1">
-          When Admin Confirm is ON, transfers will be submitted as <b>pending</b> until you approve.
-          When OFF, transfers can complete automatically (depending on OTP settings).
+          These legacy settings do not control transfer status. Transfers are completed immediately when OTP is off, or after successful verification when required. Admins can change a transfer's status in <a class="font-semibold underline" href="transfer-management.html">Transfer Management</a>.
         </p>
       </div>
 
@@ -127,9 +126,9 @@
       <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Local Transfer Admin Confirm</h3>
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Local Transfer Legacy Flag</h3>
             <p class="text-sm text-gray-600 dark:text-gray-300 mt-1">
-              If enabled, local transfers stay pending until approved by admin.
+              Legacy setting only. It does not hold or approve local transfers.
             </p>
           </div>
 
@@ -143,10 +142,10 @@
 
         <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button id="localOnBtn" class="px-4 py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-medium transition-colors">
-            Enable Admin Confirm
+            Enable Legacy Flag
           </button>
           <button id="localOffBtn" class="px-4 py-3 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 font-medium transition-colors">
-            Disable Admin Confirm
+            Disable Legacy Flag
           </button>
         </div>
 
@@ -161,9 +160,9 @@
       <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Wire Transfer Admin Confirm</h3>
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Wire Transfer Legacy Flag</h3>
             <p class="text-sm text-gray-600 dark:text-gray-300 mt-1">
-              If enabled, wire transfers stay pending until approved by admin.
+              Legacy setting only. It does not hold or approve wire transfers.
             </p>
           </div>
 
@@ -177,10 +176,10 @@
 
         <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button id="wireOnBtn" class="px-4 py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-medium transition-colors">
-            Enable Admin Confirm
+            Enable Legacy Flag
           </button>
           <button id="wireOffBtn" class="px-4 py-3 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 font-medium transition-colors">
-            Disable Admin Confirm
+            Disable Legacy Flag
           </button>
         </div>
 
@@ -397,7 +396,7 @@
         openMessageModal({
           type: "error",
           title: "Failed to Load Settings",
-          subtitle: "We couldn’t fetch admin confirmation settings.",
+          subtitle: "We couldn’t fetch legacy transfer settings.",
           message: apiErrMsg(e, "Please check your server and try again."),
         });
       }
@@ -433,11 +432,11 @@
         openMessageModal({
           type: "success",
           title: "Updated",
-          subtitle: "Local admin confirmation saved.",
-          message: `Local admin confirmation is now ${saved ? "ENABLED" : "DISABLED"}.`,
+          subtitle: "Local legacy flag saved.",
+          message: `Local legacy flag is now ${saved ? "ENABLED" : "DISABLED"}. It does not control transfer status.`,
         });
       } catch (e) {
-        openMessageModal({ type: "error", title: "Update Failed", message: apiErrMsg(e, "Failed to update local admin confirmation") });
+        openMessageModal({ type: "error", title: "Update Failed", message: apiErrMsg(e, "Failed to update local legacy flag") });
         refreshAll();
       }
     });
@@ -453,11 +452,11 @@
         openMessageModal({
           type: "success",
           title: "Updated",
-          subtitle: "Wire admin confirmation saved.",
-          message: `Wire admin confirmation is now ${saved ? "ENABLED" : "DISABLED"}.`,
+          subtitle: "Wire legacy flag saved.",
+          message: `Wire legacy flag is now ${saved ? "ENABLED" : "DISABLED"}. It does not control transfer status.`,
         });
       } catch (e) {
-        openMessageModal({ type: "error", title: "Update Failed", message: apiErrMsg(e, "Failed to update wire admin confirmation") });
+        openMessageModal({ type: "error", title: "Update Failed", message: apiErrMsg(e, "Failed to update wire legacy flag") });
         refreshAll();
       }
     });
@@ -468,9 +467,9 @@
         setToggleUI("local", true);
         const saved = await setLocalAdminConfirm(true);
         setToggleUI("local", saved);
-        openMessageModal({ type: "success", title: "Updated", message: "Local admin confirmation enabled." });
+        openMessageModal({ type: "success", title: "Updated", message: "Local legacy flag enabled. It does not control transfer status." });
       } catch (e) {
-        openMessageModal({ type: "error", title: "Update Failed", message: apiErrMsg(e, "Failed to enable local admin confirmation") });
+        openMessageModal({ type: "error", title: "Update Failed", message: apiErrMsg(e, "Failed to enable local legacy flag") });
         refreshAll();
       }
     });
@@ -480,9 +479,9 @@
         setToggleUI("local", false);
         const saved = await setLocalAdminConfirm(false);
         setToggleUI("local", saved);
-        openMessageModal({ type: "success", title: "Updated", message: "Local admin confirmation disabled." });
+        openMessageModal({ type: "success", title: "Updated", message: "Local legacy flag disabled. It does not control transfer status." });
       } catch (e) {
-        openMessageModal({ type: "error", title: "Update Failed", message: apiErrMsg(e, "Failed to disable local admin confirmation") });
+        openMessageModal({ type: "error", title: "Update Failed", message: apiErrMsg(e, "Failed to disable local legacy flag") });
         refreshAll();
       }
     });
@@ -492,9 +491,9 @@
         setToggleUI("wire", true);
         const saved = await setWireAdminConfirm(true);
         setToggleUI("wire", saved);
-        openMessageModal({ type: "success", title: "Updated", message: "Wire admin confirmation enabled." });
+        openMessageModal({ type: "success", title: "Updated", message: "Wire legacy flag enabled. It does not control transfer status." });
       } catch (e) {
-        openMessageModal({ type: "error", title: "Update Failed", message: apiErrMsg(e, "Failed to enable wire admin confirmation") });
+        openMessageModal({ type: "error", title: "Update Failed", message: apiErrMsg(e, "Failed to enable wire legacy flag") });
         refreshAll();
       }
     });
@@ -504,9 +503,9 @@
         setToggleUI("wire", false);
         const saved = await setWireAdminConfirm(false);
         setToggleUI("wire", saved);
-        openMessageModal({ type: "success", title: "Updated", message: "Wire admin confirmation disabled." });
+        openMessageModal({ type: "success", title: "Updated", message: "Wire legacy flag disabled. It does not control transfer status." });
       } catch (e) {
-        openMessageModal({ type: "error", title: "Update Failed", message: apiErrMsg(e, "Failed to disable wire admin confirmation") });
+        openMessageModal({ type: "error", title: "Update Failed", message: apiErrMsg(e, "Failed to disable wire legacy flag") });
         refreshAll();
       }
     });

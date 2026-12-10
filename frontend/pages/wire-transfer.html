@@ -954,8 +954,8 @@
       const s = String(status || "").toLowerCase();
 
       if (s === "completed") return "Wire transfer completed.";
-      if (s === "pending_admin") return "Wire transfer submitted. Awaiting confirmation.";
-      if (s === "processing") return "Wire transfer processing…";
+      if (s === "pending_admin" || s === "processing") return "Wire transfer is being processed. Check your transaction history for updates.";
+      if (s === "pending") return "Wire transfer is pending. Check your transaction history for updates.";
       if (String(msg || "").toLowerCase().includes("otp sent")) return "OTP sent. Please verify.";
 
       // fallback for other backend text
@@ -999,7 +999,7 @@
       } else {
         balanceLabel.textContent = "Savings Balance";
         balanceAmount.textContent = isBalanceVisible ? `${currencySign}${formatNumber(actualSavingsBalance)}` : "••••••";
-        switchBtn.textContent = "Switch to Current";
+        switchBtn.textContent = "Switch to Checking";
       }
     }
     function openModal(id) { document.getElementById(id)?.classList.remove("hidden"); }

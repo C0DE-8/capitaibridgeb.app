@@ -249,15 +249,17 @@
                 document.getElementById('feeContainer').classList.add('hidden');
             }
 
+            const rawStatus = String(t.status || 'completed').toLowerCase();
+            const status = rawStatus === 'pending_admin' ? 'processing' : rawStatus;
             const statusColors = {
                 'completed': 'bg-green-500 text-white',
                 'pending': 'bg-yellow-500 text-white',
-                'processing': 'bg-green-600 text-white',
+                'processing': 'bg-yellow-500 text-white',
                 'failed': 'bg-red-500 text-white'
             };
             const statusBadge = document.getElementById('statusBadge');
-            statusBadge.textContent = (t.status || 'completed').toUpperCase();
-            statusBadge.className = `px-4 py-2 rounded-full text-sm font-semibold ${statusColors[t.status] || 'bg-gray-500 text-white'}`;
+            statusBadge.textContent = status.toUpperCase();
+            statusBadge.className = `px-4 py-2 rounded-full text-sm font-semibold ${statusColors[status] || 'bg-gray-500 text-white'}`;
 
             let recipientHTML = '';
             if (t.type === 'self') {

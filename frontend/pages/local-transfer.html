@@ -395,7 +395,7 @@
     // ---------------------------
     function normalizeStatus(status) {
       const s = String(status || "processing").toLowerCase();
-      if (s === "pending_admin") return "pending"; // never show this to user
+      if (s === "pending_admin") return "processing";
       return s;
     }
 
@@ -403,7 +403,8 @@
       const status = normalizeStatus(statusRaw);
 
       if (status === "completed" || status === "success") return "Transfer completed.";
-      if (status === "pending" || status === "processing") return "Transfer pending confirmation. You can check your transaction history for updates.";
+      if (status === "processing") return "Transfer is being processed. Check your transaction history for updates.";
+      if (status === "pending") return "Transfer is pending. Check your transaction history for updates.";
       if (status === "failed" || status === "rejected") return "Transfer failed. Please review and try again.";
 
       const msg = String(rawMessage || "").toLowerCase();
@@ -628,7 +629,7 @@
       } else {
         balanceLabel.textContent = "Savings Balance";
         balanceAmount.textContent = isBalanceVisible ? `${currencySign}${actualSavingsBalance.toFixed(2)}` : "••••••";
-        switchBtn.textContent = "Switch to Current";
+        switchBtn.textContent = "Switch to Checking";
       }
     }
 

@@ -459,7 +459,10 @@
                     headers: { Authorization: `Bearer ${token}` }
                 });
 
-                allTransfers = response.data.transfers.sort((a, b) => {
+                allTransfers = response.data.transfers.map(transfer => ({
+                    ...transfer,
+                    status: transfer.status === 'pending_admin' ? 'processing' : transfer.status
+                })).sort((a, b) => {
                     return new Date(b.date) - new Date(a.date);
                 });
                 
